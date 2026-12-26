@@ -1,0 +1,148 @@
+import type { AuthorityProfile } from '../types/gdcr';
+
+export const AUTHORITIES: AuthorityProfile[] = [
+  {
+    id: 'auda-amc',
+    category: 'D1',
+    name: { en: 'AMC / AUDA — Ahmedabad', gu: 'AMC / AUDA — અમદાવાદ' },
+    shortName: 'AUDA / AMC',
+    cities: { en: 'Ahmedabad Municipal Corp. & Urban Dev. Authority', gu: 'અમદાવાદ મ્યુનિ. કોર્પોરેશન અને શહેરી વિકાસ સત્તામંડળ' },
+    baseFsiMultiplier: 1.0,
+    maxFsiCap: 4.0,
+    roadSideMarginTier: 'D1',
+    note: {
+      en: 'Table 6.5 applies for R1/R2/C/TOZ/CBD. Tall Building STC route available for > 70 m / > 100 m towers on wide roads.',
+      gu: 'R1/R2/C/TOZ/CBD માટે ટેબલ 6.5 લાગુ. પહોળા રોડ પર 70 મી./100 મી.થી ઊંચી ઇમારતો માટે STC મંજૂરી શક્ય.',
+    },
+  },
+  {
+    id: 'suda-smc',
+    category: 'D1',
+    name: { en: 'SMC / SUDA — Surat', gu: 'SMC / SUDA — સુરત' },
+    shortName: 'SUDA / SMC',
+    cities: { en: 'Surat Municipal Corp. & Urban Dev. Authority', gu: 'સુરત મ્યુનિ. કોર્પોરેશન અને શહેરી વિકાસ સત્તામંડળ' },
+    baseFsiMultiplier: 1.0,
+    maxFsiCap: 4.0,
+    roadSideMarginTier: 'D1',
+    note: {
+      en: 'Follows D1 norms with EV-ready building amendments adopted across Surat city.',
+      gu: 'સુરત શહેરમાં EV-રેડી સુધારાઓ સાથે D1 ના ધોરણો લાગુ પડે છે.',
+    },
+  },
+  {
+    id: 'vuda-vmc',
+    category: 'D1',
+    name: { en: 'VMC / VUDA — Vadodara', gu: 'VMC / VUDA — વડોદરા' },
+    shortName: 'VUDA / VMC',
+    cities: { en: 'Vadodara Municipal Corp. & Urban Dev. Authority', gu: 'વડોદરા મ્યુનિ. કોર્પોરેશન અને શહેરી વિકાસ સત્તામંડળ' },
+    baseFsiMultiplier: 1.0,
+    maxFsiCap: 4.0,
+    roadSideMarginTier: 'D1',
+    note: {
+      en: 'D1 category. Certain older corridors & villages carry special regular-line setbacks; verify locally.',
+      gu: 'D1 કેટેગરી. અમુક જૂના રસ્તા અને ગામોમાં વિશેષ સેટબેક લાગુ; સ્થાનિક ચકાસણી જરૂરી.',
+    },
+  },
+  {
+    id: 'ruda-rmc',
+    category: 'D1',
+    name: { en: 'RMC / RUDA — Rajkot', gu: 'RMC / RUDA — રાજકોટ' },
+    shortName: 'RUDA / RMC',
+    cities: { en: 'Rajkot Municipal Corp. & Urban Dev. Authority', gu: 'રાજકોટ મ્યુનિ. કોર્પોરેશન અને શહેરી વિકાસ સત્તામંડળ' },
+    baseFsiMultiplier: 1.0,
+    maxFsiCap: 4.0,
+    roadSideMarginTier: 'D1',
+    note: {
+      en: 'D1 category with TOZ and Tall Building provisions subject to Airport Authority (AAI) NOC where applicable.',
+      gu: 'D1 કેટેગરી; એરપોર્ટ ઓથોરિટી (AAI) NOC ને આધીન TOZ અને ઊંચી ઇમારતોના નિયમો.',
+    },
+  },
+  {
+    id: 'guda-gmc',
+    category: 'D1',
+    name: { en: 'GMC / GUDA — Gandhinagar', gu: 'GMC / GUDA — ગાંધીનગર' },
+    shortName: 'GUDA / GMC',
+    cities: { en: 'Gandhinagar Municipal Corp. (Non-Sector) & GUDA', gu: 'ગાંધીનગર મ્યુનિ. કોર્પોરેશન અને GUDA' },
+    baseFsiMultiplier: 1.0,
+    maxFsiCap: 4.0,
+    roadSideMarginTier: 'D1',
+    note: {
+      en: 'Non-GMC GUDA uses Table 6.7 FSI rules; GMC sector plots follow Table 6.6 height & ground-coverage matrix instead of FSI.',
+      gu: 'GUDA (નોન-GMC) માટે ટેબલ 6.7; GMC સેક્ટર પ્લોટમાં FSI ના બદલે ટેબલ 6.6 ઊંચાઈ અને ગ્રાઉન્ડ કવરેજ લાગુ.',
+    },
+  },
+  {
+    id: 'd2-buda-juda',
+    category: 'D2',
+    name: { en: 'D2 — Major Corporations (Bhavnagar / Jamnagar)', gu: 'D2 — મોટા મહાનગરો (ભાવનગર / જામનગર)' },
+    shortName: 'D2 (BMC/JMC)',
+    cities: { en: 'BMC/BADA, JMC/JADA, Junagadh, etc.', gu: 'ભાવનગર, જામનગર, જૂનાગઢ વગેરે' },
+    baseFsiMultiplier: 0.9,
+    maxFsiCap: 3.0,
+    roadSideMarginTier: 'D3_D7A',
+    note: {
+      en: 'Indicative D2 tier. Check Bhavnagar City Area E specific saving clause where applicable.',
+      gu: 'સૂચક D2 સ્તર. લાગુ પડતા વિસ્તારોમાં ભાવનગર સિટી એરિયા E ના વિશેષ નિયમો ચકાસો.',
+    },
+  },
+  {
+    id: 'd3-d5-urban',
+    category: 'D3',
+    name: { en: 'D3–D5 — Urban Authorities & Large Municipalities', gu: 'D3–D5 — શહેરી સત્તામંડળ / મોટી નગરપાલિકા' },
+    shortName: 'D3–D5',
+    cities: { en: 'Anand-VVN, Mehsana, Navsari, Vapi, Bharuch, etc.', gu: 'આણંદ, મહેસાણા, નવસારી, વાપી, ભરૂચ વગેરે' },
+    baseFsiMultiplier: 0.85,
+    maxFsiCap: 2.7,
+    roadSideMarginTier: 'D3_D7A',
+    note: {
+      en: 'CGDCR road-side margin row for D3, D4, D5 & D7(A) applies.',
+      gu: 'D3, D4, D5 અને D7(A) માટે CGDCR રોડ-સાઇડ માર્જિન ટેબલ લાગુ પડે છે.',
+    },
+  },
+  {
+    id: 'd7a-tier',
+    category: 'D7A',
+    name: { en: 'D7(A) — Nagarpalika (Class A / B)', gu: 'D7(A) — નગરપાલિકા (વર્ગ A / B)' },
+    shortName: 'D7(A)',
+    cities: { en: 'Morbi, Surendranagar, Godhra, Patan, etc.', gu: 'મોરબી, સુરેન્દ્રનગર, ગોધરા, પાટણ વગેરે' },
+    baseFsiMultiplier: 0.8,
+    maxFsiCap: 2.4,
+    roadSideMarginTier: 'D3_D7A',
+    note: {
+      en: 'D7(A) margins follow the 2.0 / 2.5 / 3.0 / 6.0 m road-side progression.',
+      gu: 'D7(A) માં 2.0 / 2.5 / 3.0 / 6.0 મી. રોડ-સાઇડ માર્જિન લાગુ પડે છે.',
+    },
+  },
+  {
+    id: 'd7b-d8-tier',
+    category: 'D8',
+    name: { en: 'D7(B) / D8 — Class C / D Municipalities', gu: 'D7(B) / D8 — વર્ગ C / D નગરપાલિકા' },
+    shortName: 'D7(B) / D8',
+    cities: { en: 'Smaller municipalities & towns across Gujarat', gu: 'ગુજરાતની નાની નગરપાલિકાઓ અને નગરો' },
+    baseFsiMultiplier: 0.75,
+    maxFsiCap: 1.8,
+    roadSideMarginTier: 'D7B_D8',
+    note: {
+      en: 'D7(B)/D8 road-side margins cap at 4.5 m for widest road bands.',
+      gu: 'D7(B)/D8 માટે મોટા રોડ પર રોડ-સાઇડ માર્જિન મહત્તમ 4.5 મી. રહે છે.',
+    },
+  },
+  {
+    id: 'd9-d10-rural',
+    category: 'D10',
+    name: { en: 'D9 / D10 — Rural / Non-TP / Area Dev.', gu: 'D9 / D10 — ગ્રામ્ય / નોન-TP / વિસ્તાર વિકાસ' },
+    shortName: 'D9 / D10',
+    cities: { en: 'Gram Panchayat & peripheral growth areas (verify NA)', gu: 'ગ્રામ પંચાયત અને વિકાસશીલ વિસ્તારો (NA ચકાસો)' },
+    baseFsiMultiplier: 0.7,
+    maxFsiCap: 1.6,
+    roadSideMarginTier: 'D7B_D8',
+    note: {
+      en: 'Ensure Section 65 NA permission is obtained prior to building plan approval.',
+      gu: 'પ્લાન મંજૂરી પહેલાં કલમ 65 હેઠળ NA પરવાનગી લેવી અનિવાર્ય છે.',
+    },
+  },
+];
+
+export function getAuthorityById(id: string): AuthorityProfile {
+  return AUTHORITIES.find((a) => a.id === id) ?? AUTHORITIES[0];
+}

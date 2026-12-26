@@ -1,0 +1,178 @@
+import type { AmendmentEntry } from '../types/gdcr';
+
+export const AMENDMENTS: AmendmentEntry[] = [
+  {
+    id: 'am-2026-12-stair',
+    date: 'Dec 2026',
+    sortOrder: 10,
+    notificationNo: 'UD&UHD Withdrawal (Dec 2026)',
+    title: {
+      en: 'Mandatory 2 m Commercial Staircase Proposal Withdrawn',
+      gu: 'તમામ વાણિજ્યિક ઇમારતો માટે 2 મી. સીડીનો સૂચિત નિયમ પાછો ખેંચાયો',
+    },
+    summary: {
+      en: 'The state withdrew the July 2026 draft proposal that sought mandatory 2.0 m staircases for all commercial buildings regardless of height. Existing CGDCR Reg. 15.9.6 staircase widths continue to govern.',
+      gu: 'જુલાઈ 2026 માં સૂચવેલ 2.0 મી. સીડીનો ફરજિયાત નિયમ રાજ્ય સરકારે પાછો ખેંચ્યો છે. હાલનો CGDCR નિયમ 15.9.6 લાગુ રહેશે.',
+    },
+    impactAreas: ['Fire Safety', 'Staircase', 'Commercial'],
+    status: 'withdrawn',
+    highlight: true,
+    citation: 'CGDCR Reg. 15.9.6',
+  },
+  {
+    id: 'am-2026-11-neglist',
+    date: '25 Nov 2026',
+    sortOrder: 9,
+    notificationNo: 'CGDCR Amendment (25.11.2026)',
+    title: {
+      en: 'Zone-Wise Negative-List System & Expanded Road-Width Uses',
+      gu: 'ઝોન-વાઇઝ નેગેટિવ-લિસ્ટ પદ્ધતિ અને રોડ-પહોળાઈ મુજબ વિસ્તૃત ઉપયોગો',
+    },
+    summary: {
+      en: 'Shifts land-use regulation toward a zone-wise negative-list model (listing restricted/prohibited activities rather than only permitted ones) and opens broader commercial, hotel & institutional uses on ≥18 m and ≥30 m roads in specified residential zones.',
+      gu: 'માત્ર માન્ય પ્રવૃત્તિઓના બદલે ઝોન-વાઇઝ પ્રતિબંધિત (નેગેટિવ લિસ્ટ) પદ્ધતિ તરફ બદલાવ અને ≥18 મી. તથા ≥30 મી. રોડ પર વાણિજ્યિક, હોટેલ અને સંસ્થાકીય ઉપયોગો માટે નવી છૂટછાટ.',
+    },
+    impactAreas: ['Zoning', 'Negative List', 'Road Width'],
+    status: 'in_force',
+    highlight: true,
+    citation: 'Notif. dt. 25.11.2026',
+  },
+  {
+    id: 'am-2026-10-fire',
+    date: '23 Oct 2026',
+    sortOrder: 8,
+    notificationNo: 'Fire Amendment Regs. 2026',
+    title: {
+      en: 'Gujarat Fire Prevention & Life Safety Measures (Amendment) 2026',
+      gu: 'ગુજરાત ફાયર પ્રિવેન્શન એન્ડ લાઇફ સેફ્ટી મેઝર્સ (સુધારો) 2026',
+    },
+    summary: {
+      en: 'Updated fire safety compliance rules applied alongside CGDCR Part III building approvals and GujFireSafetyCoP renewals.',
+      gu: 'CGDCR ભાગ-3 અને GujFireSafetyCoP રિન્યુઅલ સાથે સુસંગત અપડેટેડ ફાયર સેફ્ટી નિયમો.',
+    },
+    impactAreas: ['Fire Safety', 'NOC'],
+    status: 'in_force',
+    citation: 'UD&UHD 23.10.2026',
+  },
+  {
+    id: 'am-2026-08-bungalow',
+    date: 'Jul / Aug 2026',
+    sortOrder: 7,
+    notificationNo: 'Draft CGDCR Revamp (28.07.2026)',
+    title: {
+      en: 'Proposed 12 m (3-Storey) Height Cap for Bungalows',
+      gu: 'બંગલા માટે સૂચિત 12 મી. (3 માળ) ઊંચાઈ મર્યાદા',
+    },
+    summary: {
+      en: 'Proposal capping detached bungalow height at 12 m (3 storeys); residential structures above 12 m to be classified as apartments with apartment margins, fire safety & NOC rules. Verify final gazette status locally.',
+      gu: 'બંગલાની ઊંચાઈ 12 મી. (3 માળ) સુધી મર્યાદિત કરવાનો પ્રસ્તાવ; તેથી ઊંચા રહેણાંક મકાનો એપાર્ટમેન્ટ તરીકે ગણાશે (સ્થાનિક અંતિમ જાહેરનામું ચકાસો).',
+    },
+    impactAreas: ['Height', 'Residential', 'Margins'],
+    status: 'proposed',
+    highlight: true,
+    citation: 'Proposed 28.07.2026',
+  },
+  {
+    id: 'am-2024-09-var',
+    date: '05 Sep 2024',
+    sortOrder: 6,
+    notificationNo: 'CGDCR-17 Variations (05.09.2024)',
+    title: {
+      en: 'Consolidated Variations & Planning Refinements (Sep 2024)',
+      gu: 'સંકલિત સુધારા અને આયોજન સ્પષ્ટતા (સપ્ટેમ્બર 2024)',
+    },
+    summary: {
+      en: 'Statewide variations addressing planning clarity, development permissions, and zone-specific provisions across Gujarat ULBs.',
+      gu: 'સમગ્ર ગુજરાતના સત્તામંડળો માટે આયોજન સ્પષ્ટતા અને વિકાસ પરવાનગીના સુધારા.',
+    },
+    impactAreas: ['Planning', 'Procedure'],
+    status: 'in_force',
+    citation: 'CGDCR Var. 05.09.2024',
+  },
+  {
+    id: 'am-2023-04-fsi',
+    date: '13 Apr 2023',
+    sortOrder: 5,
+    notificationNo: 'CGDCR-17 Variations (13.04.2023)',
+    title: {
+      en: 'Chargeable FSI Reduced to 30% of Jantri + EV Readiness',
+      gu: 'ચાર્જેબલ FSI દર જંત્રીના 30% કરાયો + EV ચાર્જિંગ જોગવાઈ',
+    },
+    summary: {
+      en: 'Amended chargeable FSI pricing from 40% to 30% of the Jantri rate alongside expanded EV-ready building provisions (notably adopted in Surat and urban corporations).',
+      gu: 'ચાર્જેબલ FSI નો દર 40% થી ઘટાડીને જંત્રીના 30% કરવામાં આવ્યો અને EV-રેડી બિલ્ડિંગ જોગવાઈઓ ઉમેરાઈ.',
+    },
+    impactAreas: ['FSI', 'Jantri', 'EV'],
+    status: 'in_force',
+    highlight: true,
+    citation: 'CGDCR Var. 13.04.2023',
+  },
+  {
+    id: 'am-2022-09-var',
+    date: '13 Sep 2022',
+    sortOrder: 4,
+    notificationNo: 'CGDCR-17 Variations (13.09.2022)',
+    title: {
+      en: 'CGDCR Variations — Technical & Procedural Updates',
+      gu: 'CGDCR સુધારા — તકનીકી અને પ્રક્રિયાગત અપડેટ',
+    },
+    summary: {
+      en: 'Clarifications on building-unit requirements, margins, and development permission procedures.',
+      gu: 'બિલ્ડિંગ-યુનિટ, માર્જિન અને પરવાનગી પ્રક્રિયા અંગેની સ્પષ્ટતાઓ.',
+    },
+    impactAreas: ['Procedure', 'Margins'],
+    status: 'in_force',
+    citation: 'CGDCR Var. 13.09.2022',
+  },
+  {
+    id: 'am-2021-05-tall',
+    date: '27 May 2021',
+    sortOrder: 3,
+    notificationNo: 'Tall Building Var. (27.05.2021)',
+    title: {
+      en: 'Tall Building Regulations (> 70 m / > 100 m Skyscrapers)',
+      gu: 'ઊંચી ઇમારતોના નિયમો (> 70 મી. / > 100 મી. ટાવર)',
+    },
+    summary: {
+      en: 'Enabled towers exceeding 70 m / 100 m in major cities via Special Technical Committee (STC) approval, wind-tunnel testing, disaster plans, and minimum plot sizes (2,500–3,500 sq m).',
+      gu: 'મોટા શહેરોમાં STC મંજૂરી, વિન્ડ ટનલ ટેસ્ટ અને 2,500–3,500 ચો.મી. લઘુતમ પ્લોટ સાથે 70/100 મી.+ ટાવરોને મંજૂરી.',
+    },
+    impactAreas: ['Height', 'Tall Building', 'STC'],
+    status: 'in_force',
+    citation: 'Var. 27.05.2021',
+  },
+  {
+    id: 'am-2020-11-mod',
+    date: '11 Nov 2020',
+    sortOrder: 2,
+    notificationNo: 'Modification & Order u/s 122',
+    title: {
+      en: 'CGDCR 2017 Modification & Section 122 Order',
+      gu: 'CGDCR 2017 સુધારો અને કલમ 122 નો આદેશ',
+    },
+    summary: {
+      en: 'Harmonized definitions, planning standards, and uniform application across Gujarat development authorities.',
+      gu: 'ગુજરાતના સત્તામંડળોમાં વ્યાખ્યાઓ અને આયોજન ધોરણોનું એકીકરણ.',
+    },
+    impactAreas: ['Planning', 'Definitions'],
+    status: 'in_force',
+    citation: 'Mod. 11.11.2020',
+  },
+  {
+    id: 'am-2017-base',
+    date: '12 Oct 2017',
+    sortOrder: 1,
+    notificationNo: 'GH/V/269 of 2017/EDB-102016-3629-L',
+    title: {
+      en: 'Base CGDCR 2017 Notified (Parts I, II & III)',
+      gu: 'મૂળ CGDCR 2017 જાહેરનામું (ભાગ 1, 2 અને 3)',
+    },
+    summary: {
+      en: 'Original Comprehensive General Development Control Regulations unifying Procedure (Part I), Planning (Part II), and Performance (Part III) rules across Gujarat.',
+      gu: 'સમગ્ર ગુજરાતમાં કાર્યપદ્ધતિ (ભાગ-1), આયોજન (ભાગ-2) અને કાર્યક્ષમતા (ભાગ-3) નિયમોને એક કરતું મૂળ જાહેરનામું.',
+    },
+    impactAreas: ['Base Act', 'All Parts'],
+    status: 'in_force',
+    citation: 'GH/V/269 of 2017',
+  },
+];

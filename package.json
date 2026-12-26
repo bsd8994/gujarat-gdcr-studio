@@ -1,0 +1,63 @@
+{
+  "name": "gujarat-gdcr-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Updated Gujarat CGDCR (2017–2026) Compliance Calculator, Jantri Estimator, Sketch Upload Studio & Bilingual PDF Reporter",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "android:sync": "npm run build && npx cap sync android",
+    "desktop:win": "npm run build && npx electron-builder --win zip dir"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "@fontsource/inter": "^5.2.6",
+    "@fontsource/jetbrains-mono": "^5.2.6",
+    "@fontsource/noto-sans-gujarati": "^5.2.6",
+    "html2canvas-pro": "^1.5.8",
+    "jspdf": "^3.0.1",
+    "jspdf-autotable": "^5.0.2",
+    "lucide-react": "^0.525.0",
+    "pdfjs-dist": "^4.10.38",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0",
+    "@tailwindcss/vite": "^4.1.11",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^4.6.0",
+    "electron": "^37.2.4",
+    "electron-builder": "^26.0.12",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  },
+  "build": {
+    "appId": "in.gujarat.gdcr.studio",
+    "productName": "Gujarat CGDCR Studio",
+    "directories": {
+      "output": "release-desktop"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "zip",
+        "dir"
+      ],
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}"
+    }
+  }
+}

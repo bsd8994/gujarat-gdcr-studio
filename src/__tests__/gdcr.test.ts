@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest';
+import { evaluateNegativeListForPlot, evaluatePlotCompliance } from '../engine/complianceEngine';
+import { calculateFeesAndJantri } from '../engine/jantriCalculator';
+import { parsePlotDataFile, SAMPLE_PLOT_CSV, SAMPLE_PLOT_JSON } from '../engine/plotDataParser';
+import {
+  calculateBoundingBoxM,
+  calculateEdgeLengthsM,
+  calculatePolygonArea,
+  calibratePixelsPerMeter,
+} from '../engine/plotGeometry';
+import { buildEnglishVectorPdf } from '../engine/pdfReportGenerator';
+import { parseGeminiExtractionJson } from '../engine/sketchExtractor';
+import { ftToM, mToFt, sqftToSqm, sqmToSqft, sqmToSqyd, sqydToSqm } from '../engine/unitConversions';
+import { UI_TEXT } from '../i18n/translations';
+import type { PlotInput } from '../types/gdcr';
+
+const BASE_PLOT: PlotInput = {
+  authorityId: 'auda-amc',
+  zone: 'R1',
+  buildingType: 'apartment',
+  widthM: 15,
+  depthM: 20,
+  plotAreaSqm: 300,
+  roadWidthM: 18,
+  cornerPlot: false,
+  proposedHeightM: 16,
+  proposedFloors: 5,
+  unitsPerFloor: 2,
+  hasBasement: false,
+  isInTpScheme: true,
+};
+
+describe('unitConversions', () => {
+  it('converts lengths and areas accurately round-trip', () => {
+    expect(ftToM(mToFt(18))).toBeCloseTo(18, 4);
+    expect(sqydToSqm(sqmToSqyd(300))).toBeCloseTo(300, 3);
+    expect(sqftToSqm(sqmToSqft(500))).toBeCloseTo(500, 3);
+  });
+});
+
+describe('plotGeometry', () => {
+  it('computes exact shoelace polygon area, edges and scale calibration', () => {
+    const ppm = calibratePixelsPerMeter({ x: 0, y: 0 }, { x: 150, y: 0 }, 15);
+    expect(ppm).toBeCloseTo(10, 5);
+    const rect = [
+      { x: 0, y: 0 },
+      { x: 150, y: 0 },
+      { x: 150, y: 200 },
+      { x: 0, y: 200 },
+    ];
+    expect(calculatePolygonArea(rect, ppm)).toBe(300);
+    expect(calculateEdgeLengthsM(rect, ppm)).toEqual([15, 20, 15, 20]);
+    const box = calculateBoundingBoxM(rect, ppm);
+    expect(box.widthM).toBe(15);
+    expect(box.depthM).toBe(20);
+    expect(box.perimeterM).toBe(70);
+  });
+});
+
+describe('plotDataParser', () => {
+  it('parses sample CSV and JSON cleanly with zero errors', () => {
+    const csv = parsePlotDataFile('sample.csv', SAMPLE_PLOT_CSV);
+    expect(csv.errors).toHaveLength(0);
+    expect(csv.partial.widthM).toBe(15);
+    expect(csv.partial.depthM).toBe(20);
+    expect(csv.partial.plotAreaSqm).toBe(300);
+    expect(csv.partial.roadWidthM).toBe(18);
+    expect(csv.partial.zone).toBe('R1');
+
+    const json = parsePlotDataFile('sample.json', SAMPLE_PLOT_JSON);
+    expect(json.errors).toHaveLength(0);
+    expect(json.partial.plotAreaSqm).toBe(720);
+    expect(json.partial.cornerPlot).toBe(true);
+    expect(json.partial.zone).toBe('C2');
+  });
+
+  it('rejects empty or invalid files', () => {
+    expect(parsePlotDataFile('empty.csv', '').errors.length).toBeGreaterThan(0);
+    expect(parsePlotDataFile('bad.json', '{oops').errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('sketchExtractor JSON parser', () => {
+  it('parses structured Gemini output cleanly even inside markdown fences', () => {
+    const raw = '```json\n{"widthM":12,"depthM":18,"areaSqm":216,"roadWidthM":12,"zoneHint":"r1","detectedLabels":["12m x 18m"],"fieldConfidence":{"widthM":"high"},"extractionNotes":"Clear sketch"}\n```';
+    const res = parseGeminiExtractionJson(raw, 'gemini-3.6-flash');
+    expect(res.widthM).toBe(12);
+    expect(res.depthM).toBe(18);
+    expect(res.areaSqm).toBe(216);
+    expect(res.zoneHint).toBe('R1');
+    expect(res.fieldConfidence.widthM).toBe('high');
+  });
+});
+
+describe('complianceEngine', () => {
+  it('computes FSI, height, margins, parking & staircase for D1 R1 plot on 18m road', () => {
+    const res = evaluatePlotCompliance(BASE_PLOT);
+    expect(res.plotAreaSqm).toBe(300);
+    expect(res.baseFsi).toBe(1.8);
+    expect(res.totalMaxFsi).toBe(2.7);
+    expect(res.chargeableFsi).toBe(0.9);
+    expect(res.maxPermissibleHeightM).toBe(45);
+    expect(res.margins.frontM).toBe(4.5);
+    expect(res.parkingPctRequired).toBe(20);
+    expect(res.staircaseMinWidthM).toBe(1.2);
+  });
+
+  it('flags proposed 12m bungalow cap and tall building STC approval correctly', () => {
+    const tallBungalow = evaluatePlotCompliance({
+      ...BASE_PLOT,
+      buildingType: 'bungalow',
+      proposedHeightM: 14,
+    });
+    expect(tallBungalow.flags.some((f) => f.code === 'BUNGALOW_12M_CAP')).toBe(true);
+
+    const tower = evaluatePlotCompliance({
+      ...BASE_PLOT,
+      roadWidthM: 36,
+      widthM: 50,
+      depthM: 60,
+      plotAreaSqm: 3000,
+      proposedHeightM: 110,
+    });
+    expect(tower.requiresStcApproval).toBe(true);
+    expect(tower.flags.some((f) => f.code === 'TALL_BUILDING_STC')).toBe(true);
+  });
+
+  it('applies Dec 2026 withdrawn commercial 2m staircase note & Reg. 15.9.6', () => {
+    const comm = evaluatePlotCompliance({
+      ...BASE_PLOT,
+      zone: 'C1',
+      buildingType: 'commercial',
+      proposedHeightM: 14,
+    });
+    expect(comm.staircaseMinWidthM).toBe(1.5);
+    expect(comm.flags.some((f) => f.code === 'STAIR_2M_WITHDRAWN')).toBe(true);
+  });
+
+  it('evaluates Nov 25, 2026 negative-list rules by zone & road width', () => {
+    const r1Narrow = evaluateNegativeListForPlot('R1', 9);
+    const r1Wide = evaluateNegativeListForPlot('R1', 24);
+    expect(r1Narrow.find((x) => x.activity.id === 'corporate-office')?.status).toBe('prohibited');
+    expect(r1Wide.find((x) => x.activity.id === 'corporate-office')?.status).toBe('conditional');
+    expect(r1Wide.find((x) => x.activity.id === 'heavy-hazardous-industry')?.status).toBe('prohibited');
+  });
+});
+
+describe('jantriCalculator', () => {
+  it('computes 4.9% effective stamp duty, 1% registration & 30% chargeable FSI accurately', () => {
+    const res = calculateFeesAndJantri({
+      plotAreaSqm: 300,
+      totalBuaSqm: 810,
+      chargeableFsiAreaSqm: 270,
+      jantriLandRatePerSqm: 20000,
+      existingConstructionValue: 0,
+      deedPrice: 10000000,
+      chargeableFsiPercent: 30,
+      devChargeRatePerSqm: 150,
+      scrutinyFeeRatePerSqm: 20,
+      includeStampDuty: true,
+      isWomanBuyerExemptReg: false,
+      stampDutyBasePercent: 3.5,
+      surchargePercentOfBase: 40,
+      registrationFeePercent: 1.0,
+      includeBettermentLevy: true,
+      bettermentValueIncrease: 1000000,
+      bettermentLevyPercent: 50,
+      includeNaPremium: false,
+      naPremiumPercent: 0,
+    });
+
+    expect(res.jantriLandValue).toBe(6000000);
+    expect(res.valuationBasisUsed).toBe('deed');
+    expect(res.taxableValuationBase).toBe(10000000);
+    expect(res.effectiveStampDutyPercent).toBe(4.9);
+    expect(res.totalStampDuty).toBe(490000);
+    expect(res.registrationFee).toBe(100000);
+    expect(res.chargeableFsiCost).toBe(1620000);
+    expect(res.developmentCharge).toBe(121500);
+    expect(res.scrutinyFee).toBe(16200);
+    expect(res.bettermentLevy).toBe(500000);
+  });
+});
+
+describe('i18n Gujarati parity', () => {
+  it('contains non-empty Gujarati strings for all tabs and zones', () => {
+    for (const val of Object.values(UI_TEXT.tabs)) {
+      expect(val.en.length).toBeGreaterThan(0);
+      expect(val.gu.length).toBeGreaterThan(0);
+    }
+    for (const val of Object.values(UI_TEXT.zones)) {
+      expect(val.gu.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('pdfReportGenerator', () => {
+  it('generates valid English summary and detailed PDFs', () => {
+    const comp = evaluatePlotCompliance(BASE_PLOT);
+    const sumDoc = buildEnglishVectorPdf(BASE_PLOT, comp, {
+      format: 'summary',
+      language: 'en',
+      includeDiagram: false,
+      includeJantri: false,
+      includeSketchImage: false,
+    });
+    expect(sumDoc.getNumberOfPages()).toBeGreaterThanOrEqual(1);
+
+    const detDoc = buildEnglishVectorPdf(BASE_PLOT, comp, {
+      format: 'detailed',
+      language: 'en',
+      includeDiagram: false,
+      includeJantri: false,
+      includeSketchImage: false,
+    });
+    expect(detDoc.getNumberOfPages()).toBeGreaterThanOrEqual(3);
+  });
+});

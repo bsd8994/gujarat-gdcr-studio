@@ -1,0 +1,13 @@
+node_modules/
+release-desktop/
+deliverables/
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.zip
+.env
+.env.*
+*.log
+.DS_Store

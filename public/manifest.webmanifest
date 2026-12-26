@@ -1,0 +1,17 @@
+{
+  "name": "Gujarat CGDCR Studio",
+  "short_name": "CGDCR Gujarat",
+  "description": "Updated Gujarat CGDCR (2017–2026) Calculator, Jantri Fees, Sketch Upload & Bilingual PDF Reporter",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F6F7F9",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

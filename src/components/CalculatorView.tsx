@@ -1,0 +1,549 @@
+import {
+  AlertTriangle,
+  BookmarkCheck,
+  CheckCircle2,
+  FileDown,
+  Info,
+  Upload,
+  XCircle,
+  IndianRupee,
+} from 'lucide-react';
+import { getAuthorityById } from '../data/authorities';
+import {
+  formatArea,
+  formatLength,
+  round2,
+  sqmToSqft,
+  sqmToSqyd,
+} from '../engine/unitConversions';
+import { UI_TEXT, t } from '../i18n/translations';
+import type {
+  BuildingType,
+  ComplianceResult,
+  LanguageMode,
+  PlotInput,
+  UnitSystem,
+  ViewMode,
+  ZoneCode,
+} from '../types/gdcr';
+import { PlotDiagram } from './PlotDiagram';
+
+interface CalculatorViewProps {
+  input: PlotInput;
+  result: ComplianceResult;
+  lang: LanguageMode;
+  viewMode: ViewMode;
+  unitSystem: UnitSystem;
+  onChangeInput: (patch: Partial<PlotInput>) => void;
+  onSavePlot: () => void;
+  savedJustNow: boolean;
+  onOpenExport: () => void;
+  onGoUpload: () => void;
+  onGoJantri: () => void;
+}
+
+const ZONE_OPTIONS: ZoneCode[] = ['R1', 'R2', 'R3', 'C1', 'C2', 'C4', 'TOZ', 'GM', 'CW', 'I1', 'I2'];
+const TYPE_OPTIONS: BuildingType[] = [
+  'bungalow',
+  'apartment',
+  'commercial',
+  'mixed',
+  'institutional',
+  'hospital',
+  'industrial',
+];
+
+export function CalculatorView({
+  input,
+  result,
+  lang,
+  viewMode,
+  unitSystem,
+  onChangeInput,
+  onSavePlot,
+  savedJustNow,
+  onOpenExport,
+  onGoUpload,
+  onGoJantri,
+}: CalculatorViewProps) {
+  const authority = getAuthorityById(input.authorityId);
+
+  const handleWidthDepthChange = (field: 'widthM' | 'depthM', val: number) => {
+    const safe = Math.max(1, val || 0);
+    const nextW = field === 'widthM' ? safe : input.widthM;
+    const nextD = field === 'depthM' ? safe : input.depthM;
+    onChangeInput({
+      [field]: safe,
+      plotAreaSqm: round2(nextW * nextD),
+      geometry: undefined,
+    });
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* LEFT PANEL: INPUTS */}
+      <div className="lg:col-span-4 space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {lang === 'gu' ? 'પ્લોટની વિગતો દાખલ કરો' : lang === 'en' ? 'Plot Parameters' : 'Plot Parameters / પ્લોટ વિગતો'}
+              </h2>
+              <p className="text-[11px] text-slate-500 mt-0.5">{t(authority.cities, lang)}</p>
+            </div>
+            <button
+              onClick={onGoUpload}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 shrink-0"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              {lang === 'gu' ? 'સ્કેચ' : 'Sketch'}
+            </button>
+          </div>
+
+          {input.geometry && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-900 flex items-center justify-between gap-2">
+              <span>
+                <strong>{lang === 'gu' ? 'અપલોડેડ:' : 'Loaded:'}</strong> {input.geometry.sourceName}
+              </span>
+              <span className="font-mono-num font-semibold">
+                {formatArea(result.plotAreaSqm, unitSystem)}
+              </span>
+            </div>
+          )}
+
+          {/* Zone & Building Type */}
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                {t(UI_TEXT.common.zone, lang)}
+              </label>
+              <select
+                value={input.zone}
+                onChange={(e) => onChangeInput({ zone: e.target.value as ZoneCode })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+              >
+                {ZONE_OPTIONS.map((z) => (
+                  <option key={z} value={z}>
+                    {t(UI_TEXT.zones[z], lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                {t(UI_TEXT.common.buildingType, lang)}
+              </label>
+              <select
+                value={input.buildingType}
+                onChange={(e) => onChangeInput({ buildingType: e.target.value as BuildingType })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+              >
+                {TYPE_OPTIONS.map((bt) => (
+                  <option key={bt} value={bt}>
+                    {t(UI_TEXT.buildingTypes[bt], lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Plot dimensions */}
+          <div className="grid grid-cols-2 gap-3 items-end">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                {t(UI_TEXT.common.plotWidth, lang)} (m)
+              </label>
+              <input
+                type="number"
+                min={3}
+                step={0.5}
+                value={input.widthM}
+                onChange={(e) => handleWidthDepthChange('widthM', Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num text-sm focus:ring-2 focus:ring-blue-600 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                {t(UI_TEXT.common.plotDepth, lang)} (m)
+              </label>
+              <input
+                type="number"
+                min={3}
+                step={0.5}
+                value={input.depthM}
+                onChange={(e) => handleWidthDepthChange('depthM', Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num text-sm focus:ring-2 focus:ring-blue-600 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between text-xs">
+            <span className="text-slate-600 font-medium">{t(UI_TEXT.common.plotArea, lang)}</span>
+            <span className="font-mono-num font-bold text-slate-900">
+              {result.plotAreaSqm} sq m • {round2(sqmToSqyd(result.plotAreaSqm))} sq yd
+            </span>
+          </div>
+
+          {/* Road Width */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-semibold text-slate-700">
+                {t(UI_TEXT.common.roadWidth, lang)} (m)
+              </label>
+              <span className="text-[11px] font-mono-num text-blue-800 font-semibold">
+                {formatLength(input.roadWidthM, 'gujarat')}
+              </span>
+            </div>
+            <input
+              type="number"
+              min={3}
+              max={90}
+              step={1}
+              value={input.roadWidthM}
+              onChange={(e) => onChangeInput({ roadWidthM: Math.max(3, Number(e.target.value) || 3) })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num text-sm focus:ring-2 focus:ring-blue-600 outline-none"
+            />
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {[6, 9, 12, 18, 24, 30, 36, 45].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => onChangeInput({ roadWidthM: r })}
+                  className={`px-2 py-1 rounded-md text-[11px] font-mono-num font-medium border transition ${
+                    input.roadWidthM === r
+                      ? 'bg-blue-800 text-white border-blue-800'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {r}m
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Proposed Height & Floors */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label className="block text-[10.5px] font-semibold text-slate-600 mb-1">
+                {lang === 'gu' ? 'ઊંચાઈ (m)' : 'Height (m)'}
+              </label>
+              <input
+                type="number"
+                min={3}
+                max={250}
+                step={0.5}
+                value={input.proposedHeightM}
+                onChange={(e) =>
+                  onChangeInput({ proposedHeightM: Math.max(3, Number(e.target.value) || 3) })
+                }
+                className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono-num text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-semibold text-slate-600 mb-1">
+                {lang === 'gu' ? 'માળ' : 'Floors'}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={70}
+                value={input.proposedFloors}
+                onChange={(e) =>
+                  onChangeInput({ proposedFloors: Math.max(1, Number(e.target.value) || 1) })
+                }
+                className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono-num text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-semibold text-slate-600 mb-1">
+                {lang === 'gu' ? 'એકમ/માળ' : 'Units/Flr'}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={input.unitsPerFloor}
+                onChange={(e) =>
+                  onChangeInput({ unitsPerFloor: Math.max(1, Number(e.target.value) || 1) })
+                }
+                className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono-num text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Toggles */}
+          <div className="space-y-2 pt-1 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+              <input
+                type="checkbox"
+                checked={input.cornerPlot}
+                onChange={(e) =>
+                  onChangeInput({
+                    cornerPlot: e.target.checked,
+                    secondaryRoadWidthM: e.target.checked
+                      ? input.secondaryRoadWidthM || Math.min(12, input.roadWidthM)
+                      : undefined,
+                  })
+                }
+                className="accent-blue-700 rounded"
+              />
+              {t(UI_TEXT.common.cornerPlot, lang)}
+            </label>
+
+            {input.cornerPlot && (
+              <div className="pl-6">
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  {t(UI_TEXT.common.secondaryRoad, lang)} (m)
+                </label>
+                <input
+                  type="number"
+                  min={3}
+                  max={90}
+                  value={input.secondaryRoadWidthM ?? 12}
+                  onChange={(e) =>
+                    onChangeInput({ secondaryRoadWidthM: Math.max(3, Number(e.target.value) || 3) })
+                  }
+                  className="w-32 px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono-num text-xs"
+                />
+              </div>
+            )}
+
+            <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+              <input
+                type="checkbox"
+                checked={input.isInTpScheme}
+                onChange={(e) => onChangeInput({ isInTpScheme: e.target.checked })}
+                className="accent-blue-700 rounded"
+              />
+              {t(UI_TEXT.common.inTpScheme, lang)}
+            </label>
+
+            <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+              <input
+                type="checkbox"
+                checked={input.hasBasement}
+                onChange={(e) => onChangeInput({ hasBasement: e.target.checked })}
+                className="accent-blue-700 rounded"
+              />
+              {t(UI_TEXT.common.hasBasement, lang)}
+            </label>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="pt-2 flex flex-col gap-2">
+            <button
+              onClick={onOpenExport}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-800 text-white text-xs font-semibold hover:bg-blue-900 shadow-sm transition"
+            >
+              <FileDown className="w-4 h-4" />
+              {t(UI_TEXT.common.exportPdf, lang)}
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={onSavePlot}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50"
+              >
+                <BookmarkCheck className="w-3.5 h-3.5 text-emerald-700" />
+                {savedJustNow ? t(UI_TEXT.common.saved, lang) : t(UI_TEXT.common.save, lang)}
+              </button>
+              <button
+                onClick={onGoJantri}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 text-xs font-semibold hover:bg-teal-100"
+              >
+                <IndianRupee className="w-3.5 h-3.5" />
+                {t(UI_TEXT.tabs.jantri, lang)}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT PANEL: KPIs, DIAGRAM, FLAGS & PRO TABLE */}
+      <div className="lg:col-span-8 space-y-5">
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div className="text-[11px] font-medium text-slate-500">{t(UI_TEXT.kpi.maxBua, lang)}</div>
+            <div className="text-xl font-bold text-blue-900 font-mono-num mt-1">
+              {formatArea(result.totalMaxBuaSqm, unitSystem)}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5 font-mono-num">
+              {round2(sqmToSqft(result.totalMaxBuaSqm)).toLocaleString('en-IN')} sq ft
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div className="text-[11px] font-medium text-slate-500">{t(UI_TEXT.kpi.maxFsi, lang)}</div>
+            <div className="text-xl font-bold text-blue-900 font-mono-num mt-1">
+              {result.totalMaxFsi}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              {result.baseFsi} + {result.chargeableFsi} (30% Jantri)
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div className="text-[11px] font-medium text-slate-500">{t(UI_TEXT.kpi.maxHeight, lang)}</div>
+            <div className="text-xl font-bold text-slate-900 font-mono-num mt-1">
+              {formatLength(result.maxPermissibleHeightM, unitSystem)}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              ~{result.estimatedMaxFloors} {lang === 'gu' ? 'માળ અંદાજિત' : 'floors approx.'}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div className="text-[11px] font-medium text-slate-500">{t(UI_TEXT.kpi.groundCoverage, lang)}</div>
+            <div className="text-xl font-bold text-slate-900 font-mono-num mt-1">
+              {result.groundCoveragePct}%
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5 font-mono-num">
+              {formatArea(result.buildableFootprintSqm, unitSystem)}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div className="text-[11px] font-medium text-slate-500">{t(UI_TEXT.kpi.parkingReq, lang)}</div>
+            <div className="text-xl font-bold text-slate-900 font-mono-num mt-1">
+              {formatArea(result.parkingAreaSqm, unitSystem)}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              {result.parkingPctRequired}% • ~{result.estimatedCarSpaces} ECS
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div className="text-[11px] font-medium text-slate-500">{t(UI_TEXT.kpi.staircaseMin, lang)}</div>
+            <div className="text-xl font-bold text-slate-900 font-mono-num mt-1">
+              {result.staircaseMinWidthM} m
+            </div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              {result.requiresDualStaircase
+                ? lang === 'gu' ? 'બે સીડી જરૂરી' : 'Dual staircase req.'
+                : 'Reg. 15.9.6'}
+            </div>
+          </div>
+        </div>
+
+        {/* Diagram */}
+        <PlotDiagram input={input} result={result} lang={lang} unitSystem={unitSystem} />
+
+        {/* Compliance Flags */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <h3 className="text-sm font-bold text-slate-900 mb-3">
+            {lang === 'gu'
+              ? 'નિયમ ચકાસણી અને સૂચનો'
+              : lang === 'en'
+              ? 'Compliance Flags & 2026 Advisories'
+              : 'Compliance Flags & 2026 Advisories / નિયમ ચકાસણી અને સૂચનો'}
+          </h3>
+          <div className="space-y-2.5">
+            {result.flags.map((flag) => {
+              const style =
+                flag.severity === 'critical'
+                  ? 'bg-rose-50 border-rose-200 text-rose-950'
+                  : flag.severity === 'warning'
+                  ? 'bg-amber-50 border-amber-200 text-amber-950'
+                  : flag.severity === 'pass'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                  : 'bg-blue-50 border-blue-200 text-blue-950';
+              const Icon =
+                flag.severity === 'critical'
+                  ? XCircle
+                  : flag.severity === 'warning'
+                  ? AlertTriangle
+                  : flag.severity === 'pass'
+                  ? CheckCircle2
+                  : Info;
+
+              return (
+                <div key={flag.code} className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs ${style}`}>
+                  <Icon className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold">{t(flag.title, lang)}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-white/70 border border-current/15 font-mono text-[10px]">
+                        {flag.citation}
+                      </span>
+                    </div>
+                    <p className="mt-1 opacity-90 leading-relaxed">{t(flag.detail, lang)}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Pro Mode Formula Table */}
+        {viewMode === 'pro' && (
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">
+                {lang === 'gu'
+                  ? 'તકનીકી ગણતરી અને નિયમ સંદર્ભ કોષ્ટક'
+                  : 'Pro Calculation Schedule & Citations'}
+              </h3>
+              <span className="text-[11px] font-mono text-slate-500">{authority.category}</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th className="px-4 py-2.5">{lang === 'gu' ? 'પરિમાણ' : 'Parameter'}</th>
+                    <th className="px-4 py-2.5">{lang === 'gu' ? 'મૂલ્ય' : 'Value'}</th>
+                    <th className="px-4 py-2.5">{lang === 'gu' ? 'સૂત્ર / આધાર' : 'Formula / Basis'}</th>
+                    <th className="px-4 py-2.5">{t(UI_TEXT.common.citation, lang)}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {result.formulaRows.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-2.5 font-semibold text-slate-800">{t(row.parameter, lang)}</td>
+                      <td className="px-4 py-2.5 font-mono-num font-medium text-blue-900">{row.value}</td>
+                      <td className="px-4 py-2.5 text-slate-600">{row.formula}</td>
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                        {row.citation}
+                      </td>
+                    </tr>
+                  ))}
+                  {input.hasBasement && (
+                    <tr className="hover:bg-slate-50/70 bg-blue-50/30">
+                      <td className="px-4 py-2.5 font-semibold text-slate-800">
+                        {lang === 'gu' ? 'બેઝમેન્ટ રેમ્પ (ટેબલ 13.5)' : 'Basement Ramp (Table 13.5)'}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono-num font-medium text-blue-900">
+                        Min {result.basementRampSpec.minWidthM} m ({result.basementRampSpec.rampCount} ramp)
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-600">
+                        Max slope {result.basementRampSpec.maxSlope} • Clear ht {result.parkingClearHeightM} m
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">
+                        {result.basementRampSpec.citation}
+                      </td>
+                    </tr>
+                  )}
+                  {result.commonPlotRequired && (
+                    <tr className="hover:bg-slate-50/70 bg-amber-50/30">
+                      <td className="px-4 py-2.5 font-semibold text-slate-800">
+                        {t(UI_TEXT.kpi.commonPlot, lang)}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono-num font-medium text-amber-900">
+                        {result.commonPlotSqm} sq m ({result.commonPlotPct}%)
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-600">
+                        Triggered for plots ≥ 2,000 sq m
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">
+                        CGDCR Part II
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
