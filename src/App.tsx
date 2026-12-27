@@ -6,31 +6,50 @@ import {
   Columns3,
   FileText,
   IndianRupee,
+  RefreshCw,
   Search,
   ShieldAlert,
   Sparkles,
   Upload,
 } from 'lucide-react';
 import { AUTHORITIES } from './data/authorities';
+import { AMENDMENTS } from './data/amendments';
+import { GDCR_FORMS } from './data/forms';
+import { REGULATION_SECTIONS } from './data/regulations';
 import {
   DEFAULT_STAMP_DUTY,
   INDICATIVE_DEV_CHARGE_BY_ZONE,
 } from './data/rules/feesAndJantri';
 import { evaluatePlotCompliance } from './engine/complianceEngine';
+import {
+  BUILT_IN_VERSION,
+  DEFAULT_UPDATE_FEED_URL,
+  fetchAndApplyOnlineUpdate,
+  importLocalUpdatePack,
+  mergeAmendments,
+  mergeForms,
+  mergeRegulations,
+} from './engine/gdcrUpdater';
 import { calculateFeesAndJantri } from './engine/jantriCalculator';
 import { downloadCompliancePdf } from './engine/pdfReportGenerator';
 import { UI_TEXT, t } from './i18n/translations';
 import {
+  clearOnlineUpdateState,
   loadBookmarks,
+  loadCustomUpdateFeedUrl,
   loadGeminiKey,
+  loadOnlineUpdateState,
   loadPrefs,
   loadSavedProjects,
   persistBookmarks,
   persistSavedProjects,
+  saveCustomUpdateFeedUrl,
   savePrefs,
 } from './utils/storage';
 import type {
   AppTab,
+  GdcrUpdateCheckResult,
+  GdcrUpdateState,
   JantriFeeInput,
   LanguageMode,
   PlotInput,
@@ -45,6 +64,7 @@ import { CalculatorView } from './components/CalculatorView';
 import { CompareView } from './components/CompareView';
 import { FeesJantriView } from './components/FeesJantriView';
 import { FormsView } from './components/FormsView';
+import { GdcrUpdateModal } from './components/GdcrUpdateModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { GujaratiReportTemplate } from './components/GujaratiReportTemplate';
 import { LibraryView } from './components/LibraryView';
@@ -95,6 +115,94 @@ export function App() {
   const [hasAiKey, setHasAiKey] = useState(() => Boolean(loadGeminiKey()));
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryQuery, setLibraryQuery] = useState('');
+
+  // One-click online GDCR update state
+  const [updateState, setUpdateState] = useState<GdcrUpdateState>(() => loadOnlineUpdateState());
+  const [customFeedUrl, setCustomFeedUrl] = useState<string>(() => loadCustomUpdateFeedUrl());
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [lastUpdateResult, setLastUpdateResult] = useState<GdcrUpdateCheckResult | null>(null);
+  const [lastUpdateError, setLastUpdateError] = useState<string | null>(null);
+  const [updateToast, setUpdateToast] = useState<string | null>(null);
+
+  const mergedAmendments = useMemo(
+    () => mergeAmendments(AMENDMENTS, updateState.pack?.amendments),
+    [updateState.pack]
+  );
+  const mergedRegulations = useMemo(
+    () => mergeRegulations(REGULATION_SECTIONS, updateState.pack?.regulations),
+    [updateState.pack]
+  );
+  const mergedForms = useMemo(
+    () => mergeForms(GDCR_FORMS, updateState.pack?.forms),
+    [updateState.pack]
+  );
+  const onlineAmendmentIds = useMemo(
+    () => new Set((updateState.pack?.amendments ?? []).map((a) => a.id)),
+    [updateState.pack]
+  );
+
+  const showUpdateToast = (msg: string) => {
+    setUpdateToast(msg);
+    setTimeout(() => setUpdateToast((cur) => (cur === msg ? null : cur)), 5000);
+  };
+
+  const handleOneClickUpdate = async (feedUrlOverride?: string) => {
+    const targetUrl = (feedUrlOverride ?? customFeedUrl) || DEFAULT_UPDATE_FEED_URL;
+    setCheckingUpdate(true);
+    setLastUpdateError(null);
+    try {
+      const res = await fetchAndApplyOnlineUpdate(targetUrl, updateState.pack);
+      setUpdateState({ pack: res.pack, lastCheckedAt: res.checkedAt, sourceUrl: targetUrl });
+      setLastUpdateResult(res);
+      const total =
+        res.newAmendments +
+        res.updatedAmendments +
+        res.newRegulations +
+        res.updatedRegulations +
+        res.newForms +
+        res.updatedForms;
+      if (res.upToDate) {
+        showUpdateToast(
+          lang === 'gu'
+            ? `અપ-ટૂ-ડેટ છે (v${res.feedVersion})`
+            : `Up to date (v${res.feedVersion})`
+        );
+      } else {
+        showUpdateToast(
+          lang === 'gu'
+            ? `અપડેટ થયું! +${total} નવા સુધારા (v${res.feedVersion})`
+            : `Updated! ${total} change(s) added (v${res.feedVersion})`
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to reach online update feed.';
+      setLastUpdateError(msg);
+      showUpdateToast(lang === 'gu' ? 'ઓનલાઈન અપડેટ નિષ્ફળ' : 'Online update failed');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const handleImportJsonText = (jsonText: string) => {
+    setLastUpdateError(null);
+    const res = importLocalUpdatePack(jsonText, updateState.pack);
+    setUpdateState({ pack: res.pack, lastCheckedAt: res.checkedAt, sourceUrl: 'local-file' });
+    setLastUpdateResult(res);
+    showUpdateToast(
+      lang === 'gu'
+        ? `લોકલ અપડેટ પેક ઉમેરાયું (v${res.feedVersion})`
+        : `Imported update pack (v${res.feedVersion})`
+    );
+  };
+
+  const handleResetUpdates = () => {
+    clearOnlineUpdateState();
+    setUpdateState({ pack: null, lastCheckedAt: null, sourceUrl: DEFAULT_UPDATE_FEED_URL });
+    setLastUpdateResult(null);
+    setLastUpdateError(null);
+    showUpdateToast(lang === 'gu' ? 'મૂળ CGDCR ડેટા રીસેટ થયું' : 'Reset to built-in data');
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -235,9 +343,40 @@ export function App() {
     <div className="min-h-screen flex flex-col">
       {/* Main UI (hidden during @media print) */}
       <div className="no-print flex-1 flex flex-col">
-        {/* Top Update Strip */}
-        <div className="bg-[#0f172a] text-slate-200 text-[11px] px-4 py-1.5 text-center font-medium">
-          {t(UI_TEXT.statusStrip, lang)}
+        {/* Top Update Strip with One-Click Online GDCR Update */}
+        <div className="bg-[#0f172a] text-slate-200 text-[11px] px-4 py-1.5 font-medium">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="truncate">{t(UI_TEXT.statusStrip, lang)}</span>
+              {updateToast && (
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10.5px] font-semibold">
+                  {updateToast}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => setUpdateModalOpen(true)}
+                className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10.5px] font-mono transition"
+                title={lang === 'gu' ? 'અપડેટ વિગતો અને સેટિંગ્સ' : 'Update details & feed settings'}
+              >
+                v{updateState.pack?.feedVersion ?? BUILT_IN_VERSION}
+              </button>
+              <button
+                onClick={() => handleOneClickUpdate()}
+                disabled={checkingUpdate}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-[10.5px] font-semibold transition shadow-sm"
+                title={lang === 'gu' ? 'એક ક્લિકમાં ઓનલાઈન GDCR સુધારા અપડેટ કરો' : 'One-click online update for new CGDCR amendments'}
+              >
+                <RefreshCw className={`w-3 h-3 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                <span>
+                  {checkingUpdate
+                    ? lang === 'gu' ? 'અપડેટ...' : 'Updating...'
+                    : lang === 'gu' ? 'GDCR અપડેટ' : 'Update GDCR'}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Sticky App Header */}
@@ -436,6 +575,7 @@ export function App() {
               bookmarks={bookmarks}
               onToggleBookmark={handleToggleBookmark}
               initialQuery={libraryQuery}
+              regulations={mergedRegulations}
             />
           )}
 
@@ -444,10 +584,20 @@ export function App() {
               lang={lang}
               plotInput={plotInput}
               compliance={compliance}
+              forms={mergedForms}
             />
           )}
 
-          {tab === 'timeline' && <TimelineView lang={lang} />}
+          {tab === 'timeline' && (
+            <TimelineView
+              lang={lang}
+              amendments={mergedAmendments}
+              onlineAmendmentIds={onlineAmendmentIds}
+              checkingUpdate={checkingUpdate}
+              onOneClickUpdate={() => handleOneClickUpdate()}
+              onOpenUpdateModal={() => setUpdateModalOpen(true)}
+            />
+          )}
 
           {tab === 'compare' && (
             <CompareView
@@ -474,10 +624,34 @@ export function App() {
           open={searchOpen}
           onClose={() => setSearchOpen(false)}
           lang={lang}
+          regulations={mergedRegulations}
+          forms={mergedForms}
+          amendments={mergedAmendments}
           onNavigate={(targetTab, prefill) => {
             if (targetTab === 'library' && prefill) setLibraryQuery(prefill);
             setTab(targetTab);
           }}
+        />
+
+        <GdcrUpdateModal
+          open={updateModalOpen}
+          onClose={() => setUpdateModalOpen(false)}
+          lang={lang}
+          updateState={updateState}
+          customFeedUrl={customFeedUrl}
+          checking={checkingUpdate}
+          lastResult={lastUpdateResult}
+          lastError={lastUpdateError}
+          onlineAmendmentCount={updateState.pack?.amendments?.length ?? 0}
+          onlineRegulationCount={updateState.pack?.regulations?.length ?? 0}
+          onlineFormCount={updateState.pack?.forms?.length ?? 0}
+          onOneClickUpdate={handleOneClickUpdate}
+          onSaveFeedUrl={(url) => {
+            setCustomFeedUrl(url);
+            saveCustomUpdateFeedUrl(url);
+          }}
+          onImportJsonText={handleImportJsonText}
+          onResetUpdates={handleResetUpdates}
         />
 
         <AISettingsDrawer

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "feedVersion": "2026.12.27",
+  "lastUpdated": "2026-12-27",
+  "sourceNote": {
+    "en": "Live CGDCR amendment feed hosted for Gujarat CGDCR Studio. Always verify final gazette notifications on official Gujarat portals before filing.",
+    "gu": "ગુજરાત CGDCR સ્ટુડિયો માટે લાઇવ સુધારા ફીડ. અંતિમ રજૂઆત પહેલાં હંમેશાં સત્તાવાર ગુજરાત પોર્ટલ પર જાહેરનામું ચકાસો."
+  },
+  "officialSources": [
+    {
+      "label": { "en": "UD&UHD Gujarat (CGDCR Notifications)", "gu": "શહેરી વિકાસ વિભાગ (CGDCR જાહેરનામા)" },
+      "url": "https://udd.gujarat.gov.in/"
+    },
+    {
+      "label": { "en": "Town Planning & Valuation Dept.", "gu": "નગર નિયોજન અને મૂલ્યાંકન વિભાગ" },
+      "url": "https://townplanning.gujarat.gov.in/"
+    },
+    {
+      "label": { "en": "GARVI Gujarat (Jantri Rates)", "gu": "ગરવી ગુજરાત (જંત્રી દર)" },
+      "url": "https://garvi.gujarat.gov.in/"
+    },
+    {
+      "label": { "en": "GujRERA Portal", "gu": "ગુજરાત RERA પોર્ટલ" },
+      "url": "https://gujrera.gujarat.gov.in/"
+    }
+  ],
+  "amendments": [],
+  "regulations": [],
+  "forms": []
+}

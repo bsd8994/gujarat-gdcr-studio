@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Bookmark, Check, Copy, Search, X } from 'lucide-react';
 import { REGULATION_SECTIONS } from '../data/regulations';
 import { UI_TEXT, t } from '../i18n/translations';
-import type { LanguageMode } from '../types/gdcr';
+import type { LanguageMode, RegulationSection } from '../types/gdcr';
 
 interface LibraryViewProps {
   lang: LanguageMode;
   bookmarks: string[];
   onToggleBookmark: (id: string) => void;
   initialQuery?: string;
+  regulations?: RegulationSection[];
 }
 
 const PART_TABS = [
@@ -20,7 +21,13 @@ const PART_TABS = [
   { id: 'SAVED', label: { en: 'Bookmarked', gu: 'બુકમાર્ક' } },
 ] as const;
 
-export function LibraryView({ lang, bookmarks, onToggleBookmark, initialQuery = '' }: LibraryViewProps) {
+export function LibraryView({
+  lang,
+  bookmarks,
+  onToggleBookmark,
+  initialQuery = '',
+  regulations = REGULATION_SECTIONS,
+}: LibraryViewProps) {
   const [part, setPart] = useState<(typeof PART_TABS)[number]['id']>('ALL');
   const [draftQuery, setDraftQuery] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery);
@@ -35,12 +42,12 @@ export function LibraryView({ lang, bookmarks, onToggleBookmark, initialQuery = 
   }, [initialQuery]);
 
   const countFor = (id: (typeof PART_TABS)[number]['id']) => {
-    if (id === 'ALL') return REGULATION_SECTIONS.length;
+    if (id === 'ALL') return regulations.length;
     if (id === 'SAVED') return bookmarks.length;
-    return REGULATION_SECTIONS.filter((s) => s.part === id).length;
+    return regulations.filter((s) => s.part === id).length;
   };
 
-  const filtered = REGULATION_SECTIONS.filter((sec) => {
+  const filtered = regulations.filter((sec) => {
     if (part === 'SAVED' && !bookmarks.includes(sec.id)) return false;
     if (part !== 'ALL' && part !== 'SAVED' && sec.part !== part) return false;
     if (!query.trim()) return true;

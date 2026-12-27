@@ -339,3 +339,42 @@ export interface ReportOptions {
   includeSketchImage: boolean;
   includeDiagram: boolean;
 }
+
+export interface OfficialSourceLink {
+  label: LocalizedText;
+  url: string;
+}
+
+export interface GdcrUpdatePack {
+  schemaVersion: 1;
+  feedVersion: string;
+  lastUpdated: string;
+  sourceNote?: LocalizedText;
+  officialSources?: OfficialSourceLink[];
+  amendments?: AmendmentEntry[];
+  regulations?: RegulationSection[];
+  forms?: GdcrFormDefinition[];
+}
+
+export interface GdcrUpdateState {
+  pack: GdcrUpdatePack | null;
+  lastCheckedAt: string | null;
+  sourceUrl: string;
+}
+
+export interface GdcrUpdateCheckResult {
+  ok: boolean;
+  upToDate: boolean;
+  feedVersion: string;
+  lastUpdated: string;
+  newAmendments: number;
+  updatedAmendments: number;
+  newRegulations: number;
+  updatedRegulations: number;
+  newForms: number;
+  updatedForms: number;
+  pack: GdcrUpdatePack;
+  checkedAt: string;
+  error?: string;
+}
+

@@ -1,20 +1,33 @@
 import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { AMENDMENTS } from '../data/amendments';
 import { UI_TEXT, t } from '../i18n/translations';
-import type { LanguageMode, RegulationStatus } from '../types/gdcr';
+import type { AmendmentEntry, LanguageMode, RegulationStatus } from '../types/gdcr';
 
 interface TimelineViewProps {
   lang: LanguageMode;
+  amendments?: AmendmentEntry[];
+  onlineAmendmentIds?: Set<string>;
+  checkingUpdate?: boolean;
+  onOneClickUpdate?: () => void;
+  onOpenUpdateModal?: () => void;
 }
 
 const FILTERS: Array<'all' | RegulationStatus> = ['all', 'in_force', 'proposed', 'withdrawn'];
 
-export function TimelineView({ lang }: TimelineViewProps) {
+export function TimelineView({
+  lang,
+  amendments = AMENDMENTS,
+  onlineAmendmentIds,
+  checkingUpdate = false,
+  onOneClickUpdate,
+  onOpenUpdateModal,
+}: TimelineViewProps) {
   const [filter, setFilter] = useState<'all' | RegulationStatus>('all');
 
-  const items = AMENDMENTS.filter((a) => filter === 'all' || a.status === filter).sort(
-    (a, b) => b.sortOrder - a.sortOrder
-  );
+  const items = amendments
+    .filter((a) => filter === 'all' || a.status === filter)
+    .sort((a, b) => b.sortOrder - a.sortOrder);
 
   return (
     <div className="space-y-4">
@@ -31,7 +44,27 @@ export function TimelineView({ lang }: TimelineViewProps) {
               : 'Clear status badges distinguishing In Force, Proposed / Draft, and Withdrawn proposals.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onOneClickUpdate && (
+            <button
+              onClick={onOneClickUpdate}
+              disabled={checkingUpdate}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-60 transition mr-1"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+              {checkingUpdate
+                ? lang === 'gu' ? 'અપડેટ...' : 'Updating...'
+                : lang === 'gu' ? 'એક-ક્લિક અપડેટ' : '1-Click Update'}
+            </button>
+          )}
+          {onOpenUpdateModal && (
+            <button
+              onClick={onOpenUpdateModal}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 mr-1"
+            >
+              {lang === 'gu' ? 'વિગત' : 'Details'}
+            </button>
+          )}
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -72,6 +105,11 @@ export function TimelineView({ lang }: TimelineViewProps) {
                   <span className="font-mono text-[10.5px] text-slate-500">
                     {am.notificationNo}
                   </span>
+                  {onlineAmendmentIds?.has(am.id) && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                      {lang === 'gu' ? 'ઓનલાઈન અપડેટ' : 'ONLINE UPDATE'}
+                    </span>
+                  )}
                 </div>
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusCls}`}>
                   {t(UI_TEXT.statusLabels[am.status], lang)}

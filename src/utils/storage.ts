@@ -1,4 +1,10 @@
-import type { LanguageMode, SavedProject, UnitSystem, ViewMode } from '../types/gdcr';
+import type {
+  GdcrUpdateState,
+  LanguageMode,
+  SavedProject,
+  UnitSystem,
+  ViewMode,
+} from '../types/gdcr';
 
 const KEYS = {
   savedProjects: 'cgdcr_saved_projects_v1',
@@ -6,6 +12,8 @@ const KEYS = {
   prefs: 'cgdcr_prefs_v1',
   geminiKey: 'cgdcr_gemini_api_key',
   geminiModel: 'cgdcr_gemini_model',
+  updateState: 'cgdcr_online_updates_v1',
+  updateFeedUrl: 'cgdcr_update_feed_url_v1',
 };
 
 export interface UserPrefs {
@@ -107,3 +115,53 @@ export function saveGeminiModel(model: string): void {
     // ignore
   }
 }
+
+export function loadOnlineUpdateState(): GdcrUpdateState {
+  try {
+    const raw = localStorage.getItem(KEYS.updateState);
+    if (!raw) return { pack: null, lastCheckedAt: null, sourceUrl: './gdcr-updates.json' };
+    const parsed = JSON.parse(raw) as Partial<GdcrUpdateState>;
+    return {
+      pack: parsed.pack ?? null,
+      lastCheckedAt: typeof parsed.lastCheckedAt === 'string' ? parsed.lastCheckedAt : null,
+      sourceUrl: typeof parsed.sourceUrl === 'string' ? parsed.sourceUrl : './gdcr-updates.json',
+    };
+  } catch {
+    return { pack: null, lastCheckedAt: null, sourceUrl: './gdcr-updates.json' };
+  }
+}
+
+export function saveOnlineUpdateState(state: GdcrUpdateState): void {
+  try {
+    localStorage.setItem(KEYS.updateState, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearOnlineUpdateState(): void {
+  try {
+    localStorage.removeItem(KEYS.updateState);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadCustomUpdateFeedUrl(): string {
+  try {
+    return localStorage.getItem(KEYS.updateFeedUrl) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveCustomUpdateFeedUrl(url: string): void {
+  try {
+    const trimmed = url.trim();
+    if (trimmed) localStorage.setItem(KEYS.updateFeedUrl, trimmed);
+    else localStorage.removeItem(KEYS.updateFeedUrl);
+  } catch {
+    // ignore
+  }
+}
+

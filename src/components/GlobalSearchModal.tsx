@@ -5,13 +5,22 @@ import { GDCR_FORMS } from '../data/forms';
 import { REGULATION_SECTIONS } from '../data/regulations';
 import { ACTIVITIES } from '../data/rules/negativeList';
 import { UI_TEXT, t } from '../i18n/translations';
-import type { AppTab, LanguageMode } from '../types/gdcr';
+import type {
+  AmendmentEntry,
+  AppTab,
+  GdcrFormDefinition,
+  LanguageMode,
+  RegulationSection,
+} from '../types/gdcr';
 
 interface GlobalSearchModalProps {
   open: boolean;
   onClose: () => void;
   lang: LanguageMode;
   onNavigate: (tab: AppTab, prefillQuery?: string) => void;
+  regulations?: RegulationSection[];
+  forms?: GdcrFormDefinition[];
+  amendments?: AmendmentEntry[];
 }
 
 type SearchHit = {
@@ -24,7 +33,15 @@ type SearchHit = {
   searchQuery?: string;
 };
 
-export function GlobalSearchModal({ open, onClose, lang, onNavigate }: GlobalSearchModalProps) {
+export function GlobalSearchModal({
+  open,
+  onClose,
+  lang,
+  onNavigate,
+  regulations = REGULATION_SECTIONS,
+  forms = GDCR_FORMS,
+  amendments = AMENDMENTS,
+}: GlobalSearchModalProps) {
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<'all' | 'I' | 'II' | 'III' | 'forms'>('all');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -39,7 +56,7 @@ export function GlobalSearchModal({ open, onClose, lang, onNavigate }: GlobalSea
     const q = query.trim().toLowerCase();
     const out: SearchHit[] = [];
 
-    for (const sec of REGULATION_SECTIONS) {
+    for (const sec of regulations) {
       if (scope === 'I' && sec.part !== 'I') continue;
       if (scope === 'II' && sec.part !== 'II') continue;
       if (scope === 'III' && sec.part !== 'III') continue;
@@ -69,7 +86,7 @@ export function GlobalSearchModal({ open, onClose, lang, onNavigate }: GlobalSea
     }
 
     if (scope === 'all' || scope === 'forms') {
-      for (const f of GDCR_FORMS) {
+      for (const f of forms) {
         const hay = [f.formCode, f.scheduleRef, f.title.en, f.title.gu, f.purpose.en, f.purpose.gu]
           .join(' ')
           .toLowerCase();
@@ -87,7 +104,7 @@ export function GlobalSearchModal({ open, onClose, lang, onNavigate }: GlobalSea
     }
 
     if (scope === 'all' && q) {
-      for (const a of AMENDMENTS) {
+      for (const a of amendments) {
         const hay = [a.date, a.notificationNo, a.title.en, a.title.gu, a.summary.en, a.summary.gu]
           .join(' ')
           .toLowerCase();
@@ -120,7 +137,7 @@ export function GlobalSearchModal({ open, onClose, lang, onNavigate }: GlobalSea
     }
 
     return out.slice(0, 40);
-  }, [query, scope, lang]);
+  }, [query, scope, lang, regulations, forms, amendments]);
 
   if (!open) return null;
 

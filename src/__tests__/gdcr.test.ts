@@ -12,6 +12,15 @@ import { buildEnglishVectorPdf, pdfSafeText } from '../engine/pdfReportGenerator
 import { buildFormPdfDoc } from '../engine/formPdfGenerator';
 import { GDCR_FORMS } from '../data/forms';
 import { REGULATION_SECTIONS } from '../data/regulations';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  buildSampleUpdatePackJson,
+  mergeAmendments,
+  mergeForms,
+  mergeRegulations,
+  validateUpdatePack,
+} from '../engine/gdcrUpdater';
 import { parseGeminiExtractionJson } from '../engine/sketchExtractor';
 import { ftToM, mToFt, sqftToSqm, sqmToSqft, sqmToSqyd, sqydToSqm } from '../engine/unitConversions';
 import { UI_TEXT } from '../i18n/translations';
@@ -322,4 +331,46 @@ describe('full CGDCR Parts I, II, III & Forms', () => {
     expect(bundle.getNumberOfPages()).toBe(18);
   });
 });
+
+describe('gdcrUpdater (one-click online updates)', () => {
+  it('validates hosted public/gdcr-updates.json and sample template cleanly', () => {
+    const feedPath = path.resolve(process.cwd(), 'public/gdcr-updates.json');
+    const feedRaw = JSON.parse(fs.readFileSync(feedPath, 'utf-8'));
+    const parsedFeed = validateUpdatePack(feedRaw);
+    expect(parsedFeed.schemaVersion).toBe(1);
+    expect(parsedFeed.feedVersion.length).toBeGreaterThan(0);
+    expect(parsedFeed.officialSources?.length).toBeGreaterThanOrEqual(4);
+
+    const sample = validateUpdatePack(JSON.parse(buildSampleUpdatePackJson()));
+    expect(sample.amendments?.length).toBe(1);
+
+    expect(() => validateUpdatePack({ schemaVersion: 2 })).toThrow(/Unsupported/);
+  });
+
+  it('merges new online amendments, regulations, and forms without duplicating built-in items', () => {
+    const sample = validateUpdatePack(JSON.parse(buildSampleUpdatePackJson()));
+    const mergedAm = mergeAmendments(undefined, sample.amendments);
+    expect(mergedAm[0].id).toBe('am-example-2027-01');
+    expect(mergedAm.length).toBeGreaterThan(10);
+
+    const mergedRegs = mergeRegulations(undefined, [
+      {
+        ...REGULATION_SECTIONS[0],
+        id: 'p1-reg-custom-test',
+        regNumber: 'Reg. 99',
+      },
+    ]);
+    expect(mergedRegs.length).toBe(REGULATION_SECTIONS.length + 1);
+
+    const mergedF = mergeForms(undefined, [
+      {
+        ...GDCR_FORMS[0],
+        id: 'form-custom-test',
+        formCode: 'Form 99',
+      },
+    ]);
+    expect(mergedF.length).toBe(GDCR_FORMS.length + 1);
+  });
+});
+
 

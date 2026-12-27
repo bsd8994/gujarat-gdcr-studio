@@ -13,6 +13,7 @@ interface FormsViewProps {
   lang: LanguageMode;
   plotInput: PlotInput;
   compliance: ComplianceResult;
+  forms?: GdcrFormDefinition[];
 }
 
 const CAT_FILTERS = [
@@ -25,7 +26,7 @@ const CAT_FILTERS = [
   { id: 'special', label: { en: 'Demolition / Special', gu: 'ડિમોલિશન / વિશેષ' } },
 ] as const;
 
-export function FormsView({ lang, plotInput, compliance }: FormsViewProps) {
+export function FormsView({ lang, plotInput, compliance, forms = GDCR_FORMS }: FormsViewProps) {
   const [cat, setCat] = useState<(typeof CAT_FILTERS)[number]['id']>('all');
   const [query, setQuery] = useState('');
   const [prefill, setPrefill] = useState(true);
@@ -33,7 +34,7 @@ export function FormsView({ lang, plotInput, compliance }: FormsViewProps) {
   const lbl = (en: string, gu: string) =>
     lang === 'en' ? en : lang === 'gu' ? gu : `${en} / ${gu}`;
 
-  const filtered = GDCR_FORMS.filter((f) => {
+  const filtered = forms.filter((f) => {
     if (cat !== 'all' && f.category !== cat) return false;
     if (!query.trim()) return true;
     const q = query.toLowerCase();
