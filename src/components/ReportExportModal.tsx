@@ -143,8 +143,8 @@ export function ReportExportModal({
               {options.language !== 'en' && (
                 <p className="text-[10.5px] text-emerald-700 mt-1">
                   {lbl(
-                    'Uses Noto Sans Gujarati shaping so matras & conjuncts render cleanly.',
-                    'ચોક્કસ ગુજરાતી જોડાક્ષરો માટે Noto Sans Gujarati નો ઉપયોગ થાય છે.'
+                    'Exports at ~288 DPI lossless PNG for sharp Noto Sans Gujarati glyphs. Use Print / Vector PDF for infinite-resolution selectable text.',
+                    'તીક્ષ્ણ ગુજરાતી અક્ષરો માટે ~288 DPI લોસલેસ PNG ડાઉનલોડ. અનંત ગુણવત્તાવાળા વેક્ટર PDF માટે "પ્રિન્ટ / વેક્ટર PDF" વાપરો.'
                   )}
                 </p>
               )}

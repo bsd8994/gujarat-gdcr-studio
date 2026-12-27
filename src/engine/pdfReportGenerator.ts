@@ -71,8 +71,8 @@ export function buildEnglishVectorPdf(
   const S = pdfSafeText;
   const tableBase = {
     font: 'helvetica',
-    textColor: [30, 41, 59] as [number, number, number],
-    lineColor: [203, 213, 225] as [number, number, number],
+    textColor: [15, 23, 42] as [number, number, number],
+    lineColor: [148, 163, 184] as [number, number, number],
     lineWidth: 0.2,
     overflow: 'linebreak' as const,
   };
@@ -499,7 +499,7 @@ export async function downloadCompliancePdf(
 
   for (let i = 0; i < pages.length; i++) {
     const canvas = await html2canvas(pages[i], {
-      scale: 2,
+      scale: 3,
       useCORS: true,
       backgroundColor: '#ffffff',
       logging: false,
@@ -508,11 +508,11 @@ export async function downloadCompliancePdf(
 
     const naturalH = (canvas.height * pageW) / canvas.width;
     if (naturalH <= pageH + 1.5) {
-      // Exact 1:1 aspect ratio — zero vertical squash or horizontal stretching
-      const imgData = canvas.toDataURL('image/jpeg', 0.78);
+      // Exact 1:1 aspect ratio, ~288 DPI lossless PNG — zero JPEG ringing around text edges
+      const imgData = canvas.toDataURL('image/png');
       if (!isFirstPdfPage) doc.addPage();
       isFirstPdfPage = false;
-      doc.addImage(imgData, 'JPEG', 0, 0, pageW, Math.min(pageH, naturalH), undefined, 'FAST');
+      doc.addImage(imgData, 'PNG', 0, 0, pageW, Math.min(pageH, naturalH), undefined, 'FAST');
     } else {
       // Safety net: slice tall page into exact A4-aspect-ratio chunks so text never distorts
       const slicePxH = Math.floor((canvas.width * usableH) / pageW);
@@ -529,11 +529,11 @@ export async function downloadCompliancePdf(
           ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
           ctx.drawImage(canvas, 0, offsetY, canvas.width, curH, 0, 0, canvas.width, curH);
         }
-        const sliceImg = sliceCanvas.toDataURL('image/jpeg', 0.78);
+        const sliceImg = sliceCanvas.toDataURL('image/png');
         const renderedSliceH = (curH * pageW) / canvas.width;
         if (!isFirstPdfPage) doc.addPage();
         isFirstPdfPage = false;
-        doc.addImage(sliceImg, 'JPEG', 0, 0, pageW, renderedSliceH, undefined, 'FAST');
+        doc.addImage(sliceImg, 'PNG', 0, 0, pageW, renderedSliceH, undefined, 'FAST');
         offsetY += curH;
       }
     }

@@ -276,18 +276,20 @@ export async function exportDiagramSvgToPng(svgId = 'cgdcr-plot-diagram'): Promi
     const dataUrl = await new Promise<string | null>((resolve) => {
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        canvas.width = 1040;
-        canvas.height = 760;
+        canvas.width = 2080;
+        canvas.height = 1520;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           resolve(null);
           return;
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL('image/jpeg', 0.88));
+        resolve(canvas.toDataURL('image/png'));
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);

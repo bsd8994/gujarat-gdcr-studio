@@ -72,8 +72,8 @@ export function GujaratiReportTemplate({
     if (lang === 'gu') return <span className={optionsText?.guClass}>{gu}</span>;
     return (
       <div className="space-y-1">
-        <div className={optionsText?.enClass}>{en}</div>
-        <div className={optionsText?.guClass ?? 'text-slate-600'}>{gu}</div>
+        <div className={optionsText?.enClass ?? 'text-slate-900'}>{en}</div>
+        <div className={optionsText?.guClass ?? 'text-slate-800'}>{gu}</div>
       </div>
     );
   };
@@ -123,14 +123,14 @@ export function GujaratiReportTemplate({
   }
 
   const thStyle =
-    'border border-slate-300 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-800 text-[10.5px] leading-[1.35]';
+    'border border-slate-400/70 bg-slate-100 px-2.5 py-2 text-left font-semibold text-slate-900 text-[10.5px] leading-[1.35]';
   const thNavyStyle =
-    'border border-blue-900/20 bg-[#1e3a8a] px-2.5 py-2 text-left font-semibold text-white text-[10.5px] leading-[1.35]';
+    'border border-blue-900/25 bg-[#1e3a8a] px-2.5 py-2 text-left font-semibold text-white text-[10.5px] leading-[1.35]';
   const tdStyle =
-    'border border-slate-300 px-2.5 py-2 text-slate-800 text-[10.5px] leading-[1.45] align-top';
+    'border border-slate-400/60 px-2.5 py-2 text-slate-900 text-[10.5px] leading-[1.45] align-top';
 
   const pageFooter = (extra?: string) => (
-    <div className="mt-auto pt-3 border-t border-slate-200 text-[9.5px] leading-[1.4] text-slate-500">
+    <div className="mt-auto pt-3 border-t border-slate-300 text-[9.5px] leading-[1.4] text-slate-700">
       <strong>{label('Note', 'નોંધ')}:</strong> {t(UI_TEXT.disclaimerShort, lang)}
       {extra ? ` | ${extra}` : ''}
     </div>
@@ -681,17 +681,17 @@ export function GujaratiReportTemplate({
                       <td className={`${tdStyle} font-semibold text-blue-900 bg-blue-50/40`}>
                         {lang === 'gu' ? `ભાગ ${sec.part}` : `Part ${sec.part}`}
                       </td>
-                      <td className={`${tdStyle} font-semibold text-slate-800`}>{sec.regNumber}</td>
+                      <td className={`${tdStyle} font-semibold text-slate-900`}>{sec.regNumber}</td>
                       <td className={tdStyle}>
                         {biText(sec.title.en, sec.title.gu, {
                           enClass: 'font-semibold text-slate-900',
-                          guClass: 'font-medium text-slate-700',
+                          guClass: 'font-semibold text-slate-800',
                         })}
                       </td>
                       <td className={tdStyle}>
                         {biText(sec.summary.en, sec.summary.gu, {
-                          enClass: 'text-slate-800',
-                          guClass: 'text-slate-600',
+                          enClass: 'text-slate-900',
+                          guClass: 'text-slate-800',
                         })}
                       </td>
                     </tr>
