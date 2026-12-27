@@ -65,7 +65,7 @@ export const ROAD_HEIGHT_BANDS: RoadHeightBand[] = [
     maxRoadM: null,
     label: { en: '36 m & above (≥ 120 ft)', gu: '36 મી. અને વધુ (≥ 120 ફૂટ)' },
     maxHeightM: 100.0,
-    typicalFloors: '22+ (STC above 70/100m)',
+    typicalFloors: '31 flr; STC above 70/100m',
     maxFsiMultiplier: 4.0,
     citation: 'CGDCR Tall Building Var. 27.05.2021',
   },

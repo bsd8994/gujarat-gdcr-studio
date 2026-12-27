@@ -287,7 +287,7 @@ export async function exportDiagramSvgToPng(svgId = 'cgdcr-plot-diagram'): Promi
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL('image/png'));
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);

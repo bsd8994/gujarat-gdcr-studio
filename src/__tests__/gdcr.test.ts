@@ -8,7 +8,7 @@ import {
   calculatePolygonArea,
   calibratePixelsPerMeter,
 } from '../engine/plotGeometry';
-import { buildEnglishVectorPdf } from '../engine/pdfReportGenerator';
+import { buildEnglishVectorPdf, pdfSafeText } from '../engine/pdfReportGenerator';
 import { buildFormPdfDoc } from '../engine/formPdfGenerator';
 import { GDCR_FORMS } from '../data/forms';
 import { REGULATION_SECTIONS } from '../data/regulations';
@@ -198,7 +198,16 @@ describe('i18n Gujarati parity', () => {
 });
 
 describe('pdfReportGenerator', () => {
-  it('generates valid English summary and detailed PDFs', () => {
+  it('sanitizes non-WinAnsi Unicode symbols cleanly for jsPDF Helvetica', () => {
+    expect(pdfSafeText('₹75,00,000 | ≥12 m & ≤36 m | 2.7 − 1.8 = 0.9 | 50 × 50 ÷ 2')).toBe(
+      'Rs. 75,00,000 | >= 12 m & <= 36 m | 2.7 - 1.8 = 0.9 | 50 x 50 / 2'
+    );
+    expect(pdfSafeText('§6 • Reg. 1–6 — “Guide” → Form²')).toBe(
+      'Sec. 6 | Reg. 1-6 - "Guide" -> Form^2'
+    );
+  });
+
+  it('generates valid English summary and compact 4-page detailed PDFs', () => {
     const comp = evaluatePlotCompliance(BASE_PLOT);
     const sumDoc = buildEnglishVectorPdf(BASE_PLOT, comp, {
       format: 'summary',
@@ -207,16 +216,70 @@ describe('pdfReportGenerator', () => {
       includeJantri: false,
       includeSketchImage: false,
     });
-    expect(sumDoc.getNumberOfPages()).toBeGreaterThanOrEqual(1);
+    expect(sumDoc.getNumberOfPages()).toBe(1);
 
-    const detDoc = buildEnglishVectorPdf(BASE_PLOT, comp, {
-      format: 'detailed',
-      language: 'en',
-      includeDiagram: false,
-      includeJantri: false,
-      includeSketchImage: false,
+    const sampleInput: PlotInput = {
+      authorityId: 'auda-amc',
+      zone: 'R1',
+      buildingType: 'apartment',
+      widthM: 50,
+      depthM: 50,
+      plotAreaSqm: 2500,
+      roadWidthM: 45,
+      cornerPlot: true,
+      proposedHeightM: 25,
+      proposedFloors: 8,
+      unitsPerFloor: 4,
+      hasBasement: true,
+      isInTpScheme: true,
+      metadata: {
+        projectName: 'Sample Ahmedabad Residence',
+        ownerName: 'Demo Client',
+        surveyOrFpNo: 'FP 45 / TP 28',
+        tpSchemeNo: 'TP 28',
+        villageOrCity: 'Ahmedabad',
+        architectName: 'Demo POR Architect',
+        architectLicenseNo: 'CA/2026/00001',
+      },
+    };
+    const sampleComp = evaluatePlotCompliance(sampleInput);
+    const sampleJantri = calculateFeesAndJantri({
+      plotAreaSqm: sampleComp.plotAreaSqm,
+      totalBuaSqm: sampleComp.totalMaxBuaSqm,
+      chargeableFsiAreaSqm: sampleComp.chargeableBuaSqm,
+      jantriLandRatePerSqm: 30000,
+      existingConstructionValue: 0,
+      deedPrice: 75000000,
+      chargeableFsiPercent: 30,
+      devChargeRatePerSqm: 150,
+      scrutinyFeeRatePerSqm: 20,
+      includeStampDuty: true,
+      isWomanBuyerExemptReg: false,
+      stampDutyBasePercent: 3.5,
+      surchargePercentOfBase: 40,
+      registrationFeePercent: 1.0,
+      includeBettermentLevy: false,
+      bettermentValueIncrease: 0,
+      bettermentLevyPercent: 50,
+      includeNaPremium: false,
+      naPremiumPercent: 0,
     });
-    expect(detDoc.getNumberOfPages()).toBeGreaterThanOrEqual(4);
+    const detDoc = buildEnglishVectorPdf(
+      sampleInput,
+      sampleComp,
+      {
+        format: 'detailed',
+        language: 'en',
+        includeDiagram: true,
+        includeJantri: true,
+        includeSketchImage: false,
+      },
+      sampleJantri
+    );
+    expect(detDoc.getNumberOfPages()).toBe(4);
+    const pdfBytes = detDoc.output('arraybuffer');
+    expect(pdfBytes.byteLength).toBeGreaterThan(5000);
+    expect(pdfBytes.byteLength).toBeLessThan(200_000);
   });
 });
 
