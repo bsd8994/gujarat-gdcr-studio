@@ -484,7 +484,10 @@ export function App() {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="max-w-7xl mx-auto px-4 flex gap-0.5 overflow-x-auto pb-0 border-t border-slate-100">
+          <nav
+            aria-label="Primary Navigation"
+            className="max-w-7xl mx-auto px-4 flex items-stretch gap-1 overflow-x-auto border-t border-slate-100"
+          >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -492,23 +495,30 @@ export function App() {
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-2.5 text-[11.5px] font-semibold border-b-2 whitespace-nowrap transition ${
+                  className={`flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 px-2.5 py-2 border-b-2 whitespace-nowrap transition ${
                     active
-                      ? 'border-blue-800 text-blue-900 bg-blue-50/50'
+                      ? 'border-blue-800 text-blue-900 bg-blue-50/60'
                       : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  {t(item.label, lang)}
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  {lang === 'both' ? (
+                    <span className="flex flex-col items-start leading-tight text-left">
+                      <span className="text-[11px] font-semibold">{item.label.en}</span>
+                      <span className="text-[9.5px] font-medium opacity-80">{item.label.gu}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[11.5px] font-semibold">{t(item.label, lang)}</span>
+                  )}
                   {item.id === 'compare' && savedProjects.length > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-800 text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold leading-none">
                       {savedProjects.length}
                     </span>
                   )}
                 </button>
               );
             })}
-          </div>
+          </nav>
         </header>
 
         {/* Active View */}

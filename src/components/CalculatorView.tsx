@@ -241,10 +241,12 @@ export function CalculatorView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 items-start">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  {t(UI_TEXT.common.plotWidth, lang)} ({dimUnit === 'ftin' ? `ft'-in"` : 'm'})
+            <div className="grid grid-cols-2 gap-3 items-stretch">
+              <div className="flex flex-col">
+                <label className="flex-1 flex items-end text-[11px] font-semibold text-slate-600 mb-1 leading-snug">
+                  <span>
+                    {t(UI_TEXT.common.plotWidth, lang)} ({dimUnit === 'ftin' ? `ft'-in"` : 'm'})
+                  </span>
                 </label>
                 {dimUnit === 'm' ? (
                   <input
@@ -289,9 +291,11 @@ export function CalculatorView({
                 </p>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  {t(UI_TEXT.common.plotDepth, lang)} ({dimUnit === 'ftin' ? `ft'-in"` : 'm'})
+              <div className="flex flex-col">
+                <label className="flex-1 flex items-end text-[11px] font-semibold text-slate-600 mb-1 leading-snug">
+                  <span>
+                    {t(UI_TEXT.common.plotDepth, lang)} ({dimUnit === 'ftin' ? `ft'-in"` : 'm'})
+                  </span>
                 </label>
                 {dimUnit === 'm' ? (
                   <input
