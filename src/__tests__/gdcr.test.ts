@@ -22,7 +22,18 @@ import {
   validateUpdatePack,
 } from '../engine/gdcrUpdater';
 import { parseGeminiExtractionJson } from '../engine/sketchExtractor';
-import { ftToM, mToFt, sqftToSqm, sqmToSqft, sqmToSqyd, sqydToSqm } from '../engine/unitConversions';
+import {
+  feetInchesToM,
+  formatFeetInches,
+  ftToM,
+  mToFeetInches,
+  mToFt,
+  parseFeetInchesText,
+  sqftToSqm,
+  sqmToSqft,
+  sqmToSqyd,
+  sqydToSqm,
+} from '../engine/unitConversions';
 import { UI_TEXT } from '../i18n/translations';
 import type { PlotInput } from '../types/gdcr';
 
@@ -47,6 +58,25 @@ describe('unitConversions', () => {
     expect(ftToM(mToFt(18))).toBeCloseTo(18, 4);
     expect(sqydToSqm(sqmToSqyd(300))).toBeCloseTo(300, 3);
     expect(sqftToSqm(sqmToSqft(500))).toBeCloseTo(500, 3);
+  });
+
+  it('parses and formats feet-and-inches notations accurately', () => {
+    const m = feetInchesToM(30, 6);
+    expect(m).toBeCloseTo(9.2964, 4);
+    expect(mToFeetInches(m)).toEqual({ feet: 30, inches: 6 });
+    expect(formatFeetInches(m)).toBe(`30'-6"`);
+    expect(formatFeetInches(feetInchesToM(29, 11.9))).toBe(`30'-0"`);
+
+    expect(parseFeetInchesText(`30'-6"`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`30' 6"`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`30'6`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`30 ft 6 in`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`30-6`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`30 6`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`30.5`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`30′6″`)).toBeCloseTo(9.2964, 4);
+    expect(parseFeetInchesText(`abc`)).toBeNull();
+    expect(parseFeetInchesText(``)).toBeNull();
   });
 });
 

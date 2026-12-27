@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookmarkCheck,
@@ -11,7 +12,9 @@ import {
 import { getAuthorityById } from '../data/authorities';
 import {
   formatArea,
+  formatFeetInches,
   formatLength,
+  parseFeetInchesText,
   round2,
   sqmToSqft,
   sqmToSqyd,
@@ -67,9 +70,33 @@ export function CalculatorView({
   onGoJantri,
 }: CalculatorViewProps) {
   const authority = getAuthorityById(input.authorityId);
+  const [dimUnit, setDimUnit] = useState<'m' | 'ftin'>(unitSystem === 'gujarat' ? 'ftin' : 'm');
+  const [widthFtText, setWidthFtText] = useState(() => formatFeetInches(input.widthM));
+  const [depthFtText, setDepthFtText] = useState(() => formatFeetInches(input.depthM));
+  const [widthFtInvalid, setWidthFtInvalid] = useState(false);
+  const [depthFtInvalid, setDepthFtInvalid] = useState(false);
+  const editingFieldRef = useRef<'widthM' | 'depthM' | null>(null);
+
+  useEffect(() => {
+    setDimUnit(unitSystem === 'gujarat' ? 'ftin' : 'm');
+  }, [unitSystem]);
+
+  useEffect(() => {
+    if (editingFieldRef.current !== 'widthM') {
+      setWidthFtText(formatFeetInches(input.widthM));
+      setWidthFtInvalid(false);
+    }
+  }, [input.widthM]);
+
+  useEffect(() => {
+    if (editingFieldRef.current !== 'depthM') {
+      setDepthFtText(formatFeetInches(input.depthM));
+      setDepthFtInvalid(false);
+    }
+  }, [input.depthM]);
 
   const handleWidthDepthChange = (field: 'widthM' | 'depthM', val: number) => {
-    const safe = Math.max(1, val || 0);
+    const safe = Math.max(0.5, val || 0);
     const nextW = field === 'widthM' ? safe : input.widthM;
     const nextD = field === 'depthM' ? safe : input.depthM;
     onChangeInput({
@@ -77,6 +104,36 @@ export function CalculatorView({
       plotAreaSqm: round2(nextW * nextD),
       geometry: undefined,
     });
+  };
+
+  const handleFtInChange = (field: 'widthM' | 'depthM', raw: string) => {
+    if (field === 'widthM') setWidthFtText(raw);
+    else setDepthFtText(raw);
+
+    const parsedM = parseFeetInchesText(raw);
+    if (parsedM === null) {
+      if (field === 'widthM') setWidthFtInvalid(raw.trim().length > 0);
+      else setDepthFtInvalid(raw.trim().length > 0);
+      return;
+    }
+
+    if (field === 'widthM') setWidthFtInvalid(false);
+    else setDepthFtInvalid(false);
+
+    // Keep 3-decimal meter precision so round-tripping back to ft-in stays exact
+    const roundedM = Math.max(0.5, Math.round(parsedM * 1000) / 1000);
+    handleWidthDepthChange(field, roundedM);
+  };
+
+  const handleFtInBlur = (field: 'widthM' | 'depthM') => {
+    editingFieldRef.current = null;
+    if (field === 'widthM') {
+      setWidthFtText(formatFeetInches(input.widthM));
+      setWidthFtInvalid(false);
+    } else {
+      setDepthFtText(formatFeetInches(input.depthM));
+      setDepthFtInvalid(false);
+    }
   };
 
   return (
@@ -148,34 +205,145 @@ export function CalculatorView({
             </div>
           </div>
 
-          {/* Plot dimensions */}
-          <div className="grid grid-cols-2 gap-3 items-end">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                {t(UI_TEXT.common.plotWidth, lang)} (m)
-              </label>
-              <input
-                type="number"
-                min={3}
-                step={0.5}
-                value={input.widthM}
-                onChange={(e) => handleWidthDepthChange('widthM', Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num text-sm focus:ring-2 focus:ring-blue-600 outline-none"
-              />
+          {/* Plot dimensions (m or ft'-in") */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-700">
+                {lang === 'gu'
+                  ? 'પ્લોટ માપ (એકમ પસંદ કરો)'
+                  : lang === 'en'
+                  ? 'Plot Dimensions'
+                  : 'Plot Dimensions / પ્લોટ માપ'}
+              </span>
+              <div className="inline-flex rounded-lg border border-slate-300 overflow-hidden bg-slate-50 text-[10.5px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setDimUnit('m')}
+                  className={`px-2 py-0.5 transition ${
+                    dimUnit === 'm'
+                      ? 'bg-blue-800 text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  m
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDimUnit('ftin')}
+                  className={`px-2 py-0.5 transition ${
+                    dimUnit === 'ftin'
+                      ? 'bg-blue-800 text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  ft&#39;-in&quot;
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                {t(UI_TEXT.common.plotDepth, lang)} (m)
-              </label>
-              <input
-                type="number"
-                min={3}
-                step={0.5}
-                value={input.depthM}
-                onChange={(e) => handleWidthDepthChange('depthM', Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num text-sm focus:ring-2 focus:ring-blue-600 outline-none"
-              />
+
+            <div className="grid grid-cols-2 gap-3 items-start">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  {t(UI_TEXT.common.plotWidth, lang)} ({dimUnit === 'ftin' ? `ft'-in"` : 'm'})
+                </label>
+                {dimUnit === 'm' ? (
+                  <input
+                    type="number"
+                    min={0.5}
+                    step={0.5}
+                    value={input.widthM}
+                    onChange={(e) => handleWidthDepthChange('widthM', Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num text-sm focus:ring-2 focus:ring-blue-600 outline-none"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    inputMode="text"
+                    value={widthFtText}
+                    placeholder={`30'-6"`}
+                    aria-label="Plot Width in feet and inches"
+                    onFocus={() => {
+                      editingFieldRef.current = 'widthM';
+                    }}
+                    onChange={(e) => handleFtInChange('widthM', e.target.value)}
+                    onBlur={() => handleFtInBlur('widthM')}
+                    className={`w-full px-3 py-2 rounded-xl border font-mono-num text-sm outline-none focus:ring-2 ${
+                      widthFtInvalid
+                        ? 'border-rose-400 bg-rose-50/40 focus:ring-rose-500'
+                        : 'border-slate-300 focus:ring-blue-600'
+                    }`}
+                  />
+                )}
+                <p
+                  className={`text-[10.5px] mt-1 font-mono-num ${
+                    dimUnit === 'ftin' && widthFtInvalid ? 'text-rose-600' : 'text-blue-800'
+                  }`}
+                >
+                  {dimUnit === 'ftin'
+                    ? widthFtInvalid
+                      ? lang === 'gu'
+                        ? `દા.ત. 30'-6"`
+                        : `Try: 30'-6"`
+                      : `= ${round2(input.widthM)} m`
+                    : `= ${formatFeetInches(input.widthM)}`}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  {t(UI_TEXT.common.plotDepth, lang)} ({dimUnit === 'ftin' ? `ft'-in"` : 'm'})
+                </label>
+                {dimUnit === 'm' ? (
+                  <input
+                    type="number"
+                    min={0.5}
+                    step={0.5}
+                    value={input.depthM}
+                    onChange={(e) => handleWidthDepthChange('depthM', Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num text-sm focus:ring-2 focus:ring-blue-600 outline-none"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    inputMode="text"
+                    value={depthFtText}
+                    placeholder={`45'-0"`}
+                    aria-label="Plot Depth in feet and inches"
+                    onFocus={() => {
+                      editingFieldRef.current = 'depthM';
+                    }}
+                    onChange={(e) => handleFtInChange('depthM', e.target.value)}
+                    onBlur={() => handleFtInBlur('depthM')}
+                    className={`w-full px-3 py-2 rounded-xl border font-mono-num text-sm outline-none focus:ring-2 ${
+                      depthFtInvalid
+                        ? 'border-rose-400 bg-rose-50/40 focus:ring-rose-500'
+                        : 'border-slate-300 focus:ring-blue-600'
+                    }`}
+                  />
+                )}
+                <p
+                  className={`text-[10.5px] mt-1 font-mono-num ${
+                    dimUnit === 'ftin' && depthFtInvalid ? 'text-rose-600' : 'text-blue-800'
+                  }`}
+                >
+                  {dimUnit === 'ftin'
+                    ? depthFtInvalid
+                      ? lang === 'gu'
+                        ? `દા.ત. 45'-0"`
+                        : `Try: 45'-0"`
+                      : `= ${round2(input.depthM)} m`
+                    : `= ${formatFeetInches(input.depthM)}`}
+                </p>
+              </div>
             </div>
+
+            {dimUnit === 'ftin' && (
+              <p className="text-[10px] text-slate-500 leading-snug">
+                {lang === 'gu'
+                  ? `ફોર્મેટ ઉદાહરણ: 30'-6", 30' 6", 30-6, 30 ft 6 in, અથવા 30.5`
+                  : `Formats supported: 30'-6", 30' 6", 30-6, 30 ft 6 in, or 30.5`}
+              </p>
+            )}
           </div>
 
           <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex items-center justify-between text-xs">
