@@ -110,8 +110,8 @@ export function ReportExportModal({
                     }`}
                   >
                     {fmt === 'summary'
-                      ? lbl('Summary (1–2p)', 'સારાંશ (1–2 પા.)')
-                      : lbl('Detailed (3p+)', 'વિગતવાર (3+ પા.)')}
+                      ? lbl('Summary (1-2p)', 'સારાંશ (1-2 પા.)')
+                      : lbl('Detailed (5p+)', 'વિગતવાર (5+ પા.)')}
                   </button>
                 ))}
               </div>

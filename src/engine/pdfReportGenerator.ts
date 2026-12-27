@@ -395,28 +395,29 @@ export function buildEnglishVectorPdf(
       ySign + 25.5
     );
 
-    // PAGE 4: ALL APPLICABLE REGULATIONS — COMPACT, BALANCED, ZERO ORPHAN ROWS
+    // PAGE 4+: ALL APPLICABLE REGULATIONS — COMFORTABLE, READABLE FONTS (AUTO-PAGINATED)
     const applicable = getApplicableRegulationsForPlot(input, result);
     doc.addPage();
     const p4y = sectionHeading(
-      '4. Applicable CGDCR Regulations — Parts I, II & III',
-      15,
+      '4. Applicable CGDCR Regulations - Parts I, II & III',
+      16,
       `Includes ${applicable.partI.length} Part I (Procedure), ${applicable.partII.length} Part II (Planning), and ${applicable.partIII.length} Part III (Performance) regulations applicable to this plot.`
     );
 
     autoTable(doc, {
       startY: p4y,
-      margin: { left: marginX, right: marginX, bottom: 16 },
+      margin: { left: marginX, right: marginX, top: 15, bottom: 16 },
       tableWidth: contentW,
       theme: 'grid',
       rowPageBreak: 'avoid',
-      styles: { ...tableBase, fontSize: 6.8, cellPadding: 1.4, valign: 'top' },
-      headStyles: { fillColor: [30, 58, 138], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.1, cellPadding: 1.8 },
+      showHead: 'everyPage',
+      styles: { ...tableBase, fontSize: 8.0, cellPadding: 2.3, valign: 'top' },
+      headStyles: { fillColor: [30, 58, 138], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.2, cellPadding: 2.5 },
       columnStyles: {
-        0: { cellWidth: 14, fontStyle: 'bold', textColor: [30, 58, 138] },
-        1: { cellWidth: 23 },
-        2: { cellWidth: 41, fontStyle: 'bold' },
-        3: { cellWidth: 108 },
+        0: { cellWidth: 16, fontStyle: 'bold', textColor: [30, 58, 138] },
+        1: { cellWidth: 26, fontStyle: 'bold' },
+        2: { cellWidth: 44, fontStyle: 'bold' },
+        3: { cellWidth: 100 },
       },
       head: [['Part', 'Clause', 'Regulation Title', 'Applicable Requirement Summary']],
       body: applicable.all.map((sec) => [
@@ -493,19 +494,59 @@ export async function downloadCompliancePdf(
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
 
+  let isFirstPdfPage = true;
+  const usableH = pageH - 4; // leave clean bottom breathing room for page number
+
   for (let i = 0; i < pages.length; i++) {
     const canvas = await html2canvas(pages[i], {
       scale: 2,
       useCORS: true,
       backgroundColor: '#ffffff',
       logging: false,
+      windowWidth: 794,
     });
-    const imgData = canvas.toDataURL('image/jpeg', 0.86);
-    if (i > 0) doc.addPage();
-    doc.addImage(imgData, 'JPEG', 0, 0, pageW, Math.min(pageH, (canvas.height * pageW) / canvas.width), undefined, 'FAST');
+
+    const naturalH = (canvas.height * pageW) / canvas.width;
+    if (naturalH <= pageH + 1.5) {
+      // Exact 1:1 aspect ratio — zero vertical squash or horizontal stretching
+      const imgData = canvas.toDataURL('image/jpeg', 0.78);
+      if (!isFirstPdfPage) doc.addPage();
+      isFirstPdfPage = false;
+      doc.addImage(imgData, 'JPEG', 0, 0, pageW, Math.min(pageH, naturalH), undefined, 'FAST');
+    } else {
+      // Safety net: slice tall page into exact A4-aspect-ratio chunks so text never distorts
+      const slicePxH = Math.floor((canvas.width * usableH) / pageW);
+      let offsetY = 0;
+      while (offsetY < canvas.height) {
+        const curH = Math.min(slicePxH, canvas.height - offsetY);
+        if (curH < 24) break;
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = curH;
+        const ctx = sliceCanvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+          ctx.drawImage(canvas, 0, offsetY, canvas.width, curH, 0, 0, canvas.width, curH);
+        }
+        const sliceImg = sliceCanvas.toDataURL('image/jpeg', 0.78);
+        const renderedSliceH = (curH * pageW) / canvas.width;
+        if (!isFirstPdfPage) doc.addPage();
+        isFirstPdfPage = false;
+        doc.addImage(sliceImg, 'JPEG', 0, 0, pageW, renderedSliceH, undefined, 'FAST');
+        offsetY += curH;
+      }
+    }
+  }
+
+  // Stamp exact Page X / Y footer on every generated page
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(`${i + 1} / ${pages.length}`, pageW - 10, pageH - 5, { align: 'right' });
+    doc.text(`Page ${p} / ${totalPages}`, pageW - 10, pageH - 5, { align: 'right' });
   }
 
   doc.save(fileName);

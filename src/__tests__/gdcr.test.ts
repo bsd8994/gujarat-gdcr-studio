@@ -276,7 +276,8 @@ describe('pdfReportGenerator', () => {
       },
       sampleJantri
     );
-    expect(detDoc.getNumberOfPages()).toBe(4);
+    expect(detDoc.getNumberOfPages()).toBeGreaterThanOrEqual(5);
+    expect(detDoc.getNumberOfPages()).toBeLessThanOrEqual(6);
     const pdfBytes = detDoc.output('arraybuffer');
     expect(pdfBytes.byteLength).toBeGreaterThan(5000);
     expect(pdfBytes.byteLength).toBeLessThan(200_000);

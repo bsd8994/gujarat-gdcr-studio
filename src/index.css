@@ -72,10 +72,17 @@
   min-height: 1122px;
   background: #ffffff;
   color: #0f172a;
-  font-family: "Noto Sans Gujarati", "Inter", system-ui, sans-serif;
+  font-family: "Inter", "Noto Sans Gujarati", system-ui, sans-serif;
   box-sizing: border-box;
-  padding: 36px 40px;
+  padding: 32px 36px 38px;
   position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdf-a4-page tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 @media print {
