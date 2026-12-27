@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import html2canvas from 'html2canvas-pro';
 import { getAuthorityById } from '../data/authorities';
 import { AMENDMENTS } from '../data/amendments';
-import { evaluateNegativeListForPlot } from './complianceEngine';
+import { evaluateNegativeListForPlot, getApplicableRegulationsForPlot } from './complianceEngine';
 import { formatInr, round2, sqmToSqft, sqmToSqyd } from './unitConversions';
 import type {
   ComplianceResult,
@@ -210,6 +210,37 @@ export function buildEnglishVectorPdf(
     doc.setTextColor(30, 41, 59);
     doc.text('Owner / Applicant Signature: ______________________', marginX, ySign);
     doc.text('Licensed Architect (POR): ______________________', marginX + 95, ySign);
+
+    // PAGE 4+: ALL APPLICABLE REGULATIONS ACROSS PART I, PART II & PART III
+    const applicable = getApplicableRegulationsForPlot(input, result);
+    doc.addPage();
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(30, 58, 138);
+    doc.text('4. Applicable CGDCR Regulations — Parts I, II & III', marginX, 18);
+    doc.setFontSize(8.2);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(71, 85, 105);
+    doc.text(
+      `Includes ${applicable.partI.length} Part I (Procedure), ${applicable.partII.length} Part II (Planning), and ${applicable.partIII.length} Part III (Performance) regulations applicable to this plot.`,
+      marginX,
+      23.5
+    );
+
+    autoTable(doc, {
+      startY: 27,
+      theme: 'grid',
+      styles: { fontSize: 7.4, cellPadding: 2, overflow: 'linebreak' },
+      headStyles: { fillColor: [30, 58, 138], textColor: [255, 255, 255], fontStyle: 'bold' },
+      columnStyles: { 0: { cellWidth: 16 }, 1: { cellWidth: 25 }, 2: { cellWidth: 44 }, 3: { cellWidth: 'auto' } },
+      head: [['Part', 'Clause', 'Regulation Title', 'Applicable Requirement Summary']],
+      body: applicable.all.map((sec) => [
+        `Part ${sec.part}`,
+        sec.regNumber,
+        sec.title.en,
+        sec.summary.en,
+      ]),
+    });
   }
 
   // Footers & page numbers on every page

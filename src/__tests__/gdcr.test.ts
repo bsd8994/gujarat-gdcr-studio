@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateNegativeListForPlot, evaluatePlotCompliance } from '../engine/complianceEngine';
+import { evaluateNegativeListForPlot, evaluatePlotCompliance, getApplicableRegulationsForPlot } from '../engine/complianceEngine';
 import { calculateFeesAndJantri } from '../engine/jantriCalculator';
 import { parsePlotDataFile, SAMPLE_PLOT_CSV, SAMPLE_PLOT_JSON } from '../engine/plotDataParser';
 import {
@@ -9,6 +9,9 @@ import {
   calibratePixelsPerMeter,
 } from '../engine/plotGeometry';
 import { buildEnglishVectorPdf } from '../engine/pdfReportGenerator';
+import { buildFormPdfDoc } from '../engine/formPdfGenerator';
+import { GDCR_FORMS } from '../data/forms';
+import { REGULATION_SECTIONS } from '../data/regulations';
 import { parseGeminiExtractionJson } from '../engine/sketchExtractor';
 import { ftToM, mToFt, sqftToSqm, sqmToSqft, sqmToSqyd, sqydToSqm } from '../engine/unitConversions';
 import { UI_TEXT } from '../i18n/translations';
@@ -213,6 +216,46 @@ describe('pdfReportGenerator', () => {
       includeJantri: false,
       includeSketchImage: false,
     });
-    expect(detDoc.getNumberOfPages()).toBeGreaterThanOrEqual(3);
+    expect(detDoc.getNumberOfPages()).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('full CGDCR Parts I, II, III & Forms', () => {
+  it('includes complete bilingual Part I, Part II, Part III & Glossary coverage', () => {
+    const p1 = REGULATION_SECTIONS.filter((s) => s.part === 'I');
+    const p2 = REGULATION_SECTIONS.filter((s) => s.part === 'II');
+    const p3 = REGULATION_SECTIONS.filter((s) => s.part === 'III');
+    const defs = REGULATION_SECTIONS.filter((s) => s.part === 'DEF');
+    expect(p1.length).toBeGreaterThanOrEqual(6);
+    expect(p2.length).toBeGreaterThanOrEqual(12);
+    expect(p3.length).toBeGreaterThanOrEqual(9);
+    expect(defs.length).toBeGreaterThanOrEqual(5);
+    for (const s of REGULATION_SECTIONS) {
+      expect(s.title.en.length).toBeGreaterThan(0);
+      expect(s.title.gu.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('filters applicable regulations dynamically across Parts I, II, and III', () => {
+    const comp = evaluatePlotCompliance(BASE_PLOT);
+    const appRes = getApplicableRegulationsForPlot(BASE_PLOT, comp);
+    expect(appRes.partI.length).toBeGreaterThanOrEqual(6);
+    expect(appRes.partII.some((s) => s.id === 'p2-reg-9')).toBe(false); // CW not applicable to R1
+    expect(appRes.partIII.length).toBeGreaterThanOrEqual(7);
+
+    const cwPlot = { ...BASE_PLOT, zone: 'CW' as const, proposedHeightM: 120, roadWidthM: 36, plotAreaSqm: 3000 };
+    const cwApp = getApplicableRegulationsForPlot(cwPlot, evaluatePlotCompliance(cwPlot));
+    expect(cwApp.partII.some((s) => s.id === 'p2-reg-9')).toBe(true);
+    expect(cwApp.partII.some((s) => s.id === 'p2-reg-21')).toBe(true);
+  });
+
+  it('generates valid single-form and all-18-forms bundle PDFs', () => {
+    expect(GDCR_FORMS.length).toBe(18);
+    const comp = evaluatePlotCompliance(BASE_PLOT);
+    const single = buildFormPdfDoc([GDCR_FORMS[5]], BASE_PLOT, comp, true);
+    expect(single.getNumberOfPages()).toBe(1);
+    const bundle = buildFormPdfDoc(GDCR_FORMS, BASE_PLOT, comp, true);
+    expect(bundle.getNumberOfPages()).toBe(18);
+  });
+});
+

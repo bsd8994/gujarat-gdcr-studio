@@ -10,12 +10,14 @@ import {
   SQM_PER_CAR_EQUIVALENT,
 } from '../data/rules/marginsAndParking';
 import { ACTIVITIES } from '../data/rules/negativeList';
+import { REGULATION_SECTIONS } from '../data/regulations';
 import type {
   ActivityEvaluation,
   ComplianceFlag,
   ComplianceResult,
   FormulaRow,
   PlotInput,
+  RegulationSection,
   ZoneCode,
 } from '../types/gdcr';
 import { round2 } from './unitConversions';
@@ -524,3 +526,40 @@ export function evaluateNegativeListForPlot(
     };
   });
 }
+
+/**
+ * Returns every CGDCR regulation across Part I, Part II & Part III that applies to the given plot.
+ */
+export function getApplicableRegulationsForPlot(
+  input: PlotInput,
+  result: ComplianceResult
+): {
+  partI: RegulationSection[];
+  partII: RegulationSection[];
+  partIII: RegulationSection[];
+  all: RegulationSection[];
+} {
+  const isApplicable = (sec: RegulationSection): boolean => {
+    if (sec.part === 'DEF') return false;
+    if (sec.alwaysApplicable) return true;
+    if (sec.requiresTallBuilding && (result.isTallBuilding || result.requiresStcApproval)) {
+      return true;
+    }
+    if (sec.requiresNonTp && !input.isInTpScheme) return true;
+    if (sec.requiresFireNoc && result.requiresFireNoc) return true;
+    if (sec.requiresBasement && input.hasBasement) return true;
+    if (sec.minHeightM && input.proposedHeightM >= sec.minHeightM) return true;
+    if (sec.appliesToZones && sec.appliesToZones.includes(input.zone)) return true;
+    if (sec.appliesToTypes && sec.appliesToTypes.includes(input.buildingType)) return true;
+    return false;
+  };
+
+  const all = REGULATION_SECTIONS.filter(isApplicable);
+  return {
+    partI: all.filter((s) => s.part === 'I'),
+    partII: all.filter((s) => s.part === 'II'),
+    partIII: all.filter((s) => s.part === 'III'),
+    all,
+  };
+}
+

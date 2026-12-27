@@ -10,6 +10,7 @@ export type AppTab =
   | 'jantri'
   | 'negative-list'
   | 'library'
+  | 'forms'
   | 'timeline'
   | 'compare';
 
@@ -221,12 +222,35 @@ export interface RegulationSection {
   id: string;
   part: 'I' | 'II' | 'III' | 'DEF';
   regNumber: string;
+  chapter?: LocalizedText;
   title: LocalizedText;
   summary: LocalizedText;
   keyPoints: LocalizedText[];
   status: RegulationStatus;
   updatedDate?: string;
   tags: string[];
+  /** Optional rule flags used to mark applicability inside Detailed PDF reports */
+  appliesToZones?: ZoneCode[];
+  appliesToTypes?: BuildingType[];
+  minHeightM?: number;
+  requiresBasement?: boolean;
+  requiresFireNoc?: boolean;
+  requiresTallBuilding?: boolean;
+  requiresNonTp?: boolean;
+  alwaysApplicable?: boolean;
+}
+
+export interface GdcrFormDefinition {
+  id: string;
+  formCode: string;
+  scheduleRef: string;
+  category: 'permission' | 'por' | 'construction' | 'completion' | 'noc' | 'special';
+  title: LocalizedText;
+  purpose: LocalizedText;
+  filedBy: LocalizedText;
+  enclosures: LocalizedText[];
+  fields: LocalizedText[];
+  timelineNote?: LocalizedText;
 }
 
 export interface AmendmentEntry {

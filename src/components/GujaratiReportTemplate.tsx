@@ -1,7 +1,7 @@
 import { getAuthorityById } from '../data/authorities';
 import { AMENDMENTS } from '../data/amendments';
 import { JANTRI_META } from '../data/rules/feesAndJantri';
-import { evaluateNegativeListForPlot } from '../engine/complianceEngine';
+import { evaluateNegativeListForPlot, getApplicableRegulationsForPlot } from '../engine/complianceEngine';
 import { formatInr, round2, sqmToSqft, sqmToSqyd } from '../engine/unitConversions';
 import type {
   ComplianceResult,
@@ -31,6 +31,7 @@ export function GujaratiReportTemplate({
   const auth = getAuthorityById(input.authorityId);
   const meta = input.metadata;
   const negList = evaluateNegativeListForPlot(input.zone, result.effectiveRoadWidthM);
+  const applicable = getApplicableRegulationsForPlot(input, result);
   const today = new Date().toLocaleDateString('en-IN', {
     year: 'numeric',
     month: 'short',
@@ -460,6 +461,47 @@ export function GujaratiReportTemplate({
 
             <div className="mt-4 pt-2 border-t border-slate-200 text-[9px] text-slate-500">
               {t(UI_TEXT.disclaimerShort, lang)} • {label('Citations', 'સંદર્ભો')}: {result.citations.join(', ')}
+            </div>
+          </div>
+
+          {/* PAGE 4: APPLICABLE CGDCR REGULATIONS — PARTS I, II & III */}
+          <div className="pdf-a4-page" data-pdf-page="4">
+            <h2 className="text-sm font-bold text-[#1e3a8a] border-b-2 border-[#1e3a8a] pb-1 mb-2">
+              {label(
+                '7. Applicable CGDCR Regulations — Parts I, II & III',
+                '7. લાગુ પડતા CGDCR નિયમો — ભાગ 1, 2 અને 3'
+              )}
+            </h2>
+            <p className="text-[10px] text-slate-600 mb-3">
+              {label(
+                `Showing ${applicable.partI.length} Part I (Procedure), ${applicable.partII.length} Part II (Planning), and ${applicable.partIII.length} Part III (Performance) regulations applicable to Zone ${input.zone}, ${result.plotAreaSqm} sq m, ${result.effectiveRoadWidthM} m road.`,
+                `આ પ્લોટ (ઝોન ${input.zone}, ${result.plotAreaSqm} ચો.મી., ${result.effectiveRoadWidthM} મી. રોડ) માટે ભાગ 1 (${applicable.partI.length}), ભાગ 2 (${applicable.partII.length}) અને ભાગ 3 (${applicable.partIII.length}) ના લાગુ નિયમો.`
+              )}
+            </p>
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className={thStyle}>{label('Part', 'ભાગ')}</th>
+                  <th className={thStyle}>{label('Clause', 'નિયમ')}</th>
+                  <th className={thStyle}>{label('Title', 'શીર્ષક')}</th>
+                  <th className={thStyle}>{label('Applicable Summary', 'લાગુ સારાંશ')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {applicable.all.map((sec) => (
+                  <tr key={sec.id}>
+                    <td className={`${tdStyle} whitespace-nowrap font-semibold text-blue-900`}>
+                      {lang === 'gu' ? `ભાગ ${sec.part}` : `Part ${sec.part}`}
+                    </td>
+                    <td className={`${tdStyle} whitespace-nowrap font-mono text-[9.5px]`}>{sec.regNumber}</td>
+                    <td className={`${tdStyle} font-semibold text-[10px]`}>{t(sec.title, lang)}</td>
+                    <td className={`${tdStyle} text-[9.5px] leading-snug`}>{t(sec.summary, lang)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-4 pt-2 border-t border-slate-200 text-[9px] text-slate-500">
+              {t(UI_TEXT.disclaimerShort, lang)}
             </div>
           </div>
         </>

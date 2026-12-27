@@ -27,10 +27,13 @@ export const UI_TEXT = {
     jantri: { en: 'Jantri & Fees', gu: 'જંત્રી / ફી' },
     negativeList: { en: 'Negative List', gu: 'નેગેટિવ લિસ્ટ' },
     library: { en: 'GDCR Library', gu: 'GDCR લાયબ્રેરી' },
+    forms: { en: 'Forms', gu: 'ફોર્મ્સ' },
     timeline: { en: 'Amendments', gu: 'સુધારાઓ' },
     compare: { en: 'Compare', gu: 'તુલના' },
   },
   common: {
+    searchBtn: { en: 'Search GDCR', gu: 'GDCR શોધો' },
+    searchModalTitle: { en: 'Search CGDCR Part I, II, III, Forms & Amendments', gu: 'CGDCR ભાગ 1, 2, 3, ફોર્મ્સ અને સુધારાઓમાં શોધો' },
     authority: { en: 'Authority', gu: 'સત્તામંડળ' },
     simple: { en: 'Simple', gu: 'સરળ' },
     pro: { en: 'Pro', gu: 'પ્રો' },

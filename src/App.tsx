@@ -4,7 +4,9 @@ import {
   Calculator,
   Clock3,
   Columns3,
+  FileText,
   IndianRupee,
+  Search,
   ShieldAlert,
   Sparkles,
   Upload,
@@ -42,6 +44,8 @@ import { AISettingsDrawer } from './components/AISettingsDrawer';
 import { CalculatorView } from './components/CalculatorView';
 import { CompareView } from './components/CompareView';
 import { FeesJantriView } from './components/FeesJantriView';
+import { FormsView } from './components/FormsView';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { GujaratiReportTemplate } from './components/GujaratiReportTemplate';
 import { LibraryView } from './components/LibraryView';
 import { NegativeListView } from './components/NegativeListView';
@@ -89,6 +93,19 @@ export function App() {
 
   const [aiOpen, setAiOpen] = useState(false);
   const [hasAiKey, setHasAiKey] = useState(() => Boolean(loadGeminiKey()));
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [libraryQuery, setLibraryQuery] = useState('');
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const compliance = useMemo(() => evaluatePlotCompliance(plotInput), [plotInput]);
 
@@ -209,6 +226,7 @@ export function App() {
     { id: 'jantri', icon: IndianRupee, label: UI_TEXT.tabs.jantri },
     { id: 'negative-list', icon: ShieldAlert, label: UI_TEXT.tabs.negativeList },
     { id: 'library', icon: BookOpen, label: UI_TEXT.tabs.library },
+    { id: 'forms', icon: FileText, label: UI_TEXT.tabs.forms },
     { id: 'timeline', icon: Clock3, label: UI_TEXT.tabs.timeline },
     { id: 'compare', icon: Columns3, label: UI_TEXT.tabs.compare },
   ];
@@ -240,11 +258,24 @@ export function App() {
 
             {/* Global Controls */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
+              {/* Prominent Search GDCR Button */}
+              <button
+                onClick={() => setSearchOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-900 font-semibold hover:bg-blue-100 transition"
+                title="Search CGDCR Part I, II, III & Forms (Ctrl+K)"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>{t(UI_TEXT.common.searchBtn, lang)}</span>
+                <kbd className="hidden lg:inline-block px-1 py-0.2 rounded bg-white border border-blue-200 text-[9.5px] font-mono text-blue-700">
+                  Ctrl+K
+                </kbd>
+              </button>
+
               <select
                 value={plotInput.authorityId}
                 onChange={(e) => handlePatchPlot({ authorityId: e.target.value })}
                 aria-label="Authority Selector"
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-800 max-w-[190px]"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-800 max-w-[170px]"
               >
                 {AUTHORITIES.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -404,6 +435,15 @@ export function App() {
               lang={lang}
               bookmarks={bookmarks}
               onToggleBookmark={handleToggleBookmark}
+              initialQuery={libraryQuery}
+            />
+          )}
+
+          {tab === 'forms' && (
+            <FormsView
+              lang={lang}
+              plotInput={plotInput}
+              compliance={compliance}
             />
           )}
 
@@ -430,6 +470,16 @@ export function App() {
         </footer>
 
         {/* Modals & Drawers */}
+        <GlobalSearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          lang={lang}
+          onNavigate={(targetTab, prefill) => {
+            if (targetTab === 'library' && prefill) setLibraryQuery(prefill);
+            setTab(targetTab);
+          }}
+        />
+
         <AISettingsDrawer
           open={aiOpen}
           onClose={() => setAiOpen(false)}
